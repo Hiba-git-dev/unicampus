@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockMakers;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
@@ -30,10 +31,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class EtudiantServiceTest {
 
-    @Mock
+    @Mock(mockMaker = MockMakers.SUBCLASS)
     private EntityManager entityManager;
 
-    @Mock
+    @Mock(mockMaker = MockMakers.SUBCLASS)
     private TypedQuery<Long> countQuery;
 
     @InjectMocks

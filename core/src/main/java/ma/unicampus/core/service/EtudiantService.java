@@ -40,7 +40,10 @@ public class EtudiantService {
     public EtudiantResponse modifier(Long id, EtudiantRequest request) {
         Etudiant etudiant = trouverEtudiant(id);
         if (etudiant.isArchive()) {
-            throw new EtudiantServiceException("Un étudiant archivé ne peut pas être modifié.");
+            throw new EtudiantServiceException(
+                    ErrorType.CONFLICT,
+                    "Un étudiant archivé ne peut pas être modifié."
+            );
         }
 
         verifierUnicite(request, id);
@@ -69,13 +72,22 @@ public class EtudiantService {
 
     private void verifierUnicite(EtudiantRequest request, Long etudiantId) {
         if (existePersonneAvec("cin", request.getCin(), etudiantId)) {
-            throw new EtudiantServiceException("Le CIN est déjà utilisé par une autre personne.");
+            throw new EtudiantServiceException(
+                    ErrorType.CONFLICT,
+                    "Le CIN est déjà utilisé par une autre personne."
+            );
         }
         if (existeEtudiantAvecCne(request.getCne(), etudiantId)) {
-            throw new EtudiantServiceException("Le CNE est déjà utilisé par un autre étudiant.");
+            throw new EtudiantServiceException(
+                    ErrorType.CONFLICT,
+                    "Le CNE est déjà utilisé par un autre étudiant."
+            );
         }
         if (existePersonneAvec("email", request.getEmail(), etudiantId)) {
-            throw new EtudiantServiceException("L’adresse email est déjà utilisée par une autre personne.");
+            throw new EtudiantServiceException(
+                    ErrorType.CONFLICT,
+                    "L’adresse email est déjà utilisée par une autre personne."
+            );
         }
     }
 
@@ -110,7 +122,10 @@ public class EtudiantService {
     private Filiere trouverFiliere(Long filiereId) {
         Filiere filiere = entityManager.find(Filiere.class, filiereId);
         if (filiere == null) {
-            throw new EtudiantServiceException("La filière demandée n’existe pas.");
+            throw new EtudiantServiceException(
+                    ErrorType.INVALID_FILIERE,
+                    "La filière demandée n’existe pas."
+            );
         }
         return filiere;
     }
@@ -118,7 +133,10 @@ public class EtudiantService {
     private Etudiant trouverEtudiant(Long id) {
         Etudiant etudiant = entityManager.find(Etudiant.class, id);
         if (etudiant == null) {
-            throw new EtudiantServiceException("L’étudiant demandé n’existe pas.");
+            throw new EtudiantServiceException(
+                    ErrorType.NOT_FOUND,
+                    "L’étudiant demandé n’existe pas."
+            );
         }
         return etudiant;
     }
@@ -143,8 +161,21 @@ public class EtudiantService {
 
     @ApplicationException(rollback = true)
     public static class EtudiantServiceException extends RuntimeException {
-        public EtudiantServiceException(String message) {
+        private final ErrorType errorType;
+
+        public EtudiantServiceException(ErrorType errorType, String message) {
             super(message);
+            this.errorType = errorType;
         }
+
+        public ErrorType getErrorType() {
+            return errorType;
+        }
+    }
+
+    public enum ErrorType {
+        NOT_FOUND,
+        CONFLICT,
+        INVALID_FILIERE
     }
 }
