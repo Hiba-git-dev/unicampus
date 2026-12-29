@@ -24,6 +24,11 @@ public class Filiere {
     protected Filiere() {
     }
 
+    public Filiere(String code, String nom) {
+        this.code = code;
+        this.nom = nom;
+    }
+
     public Long getId() {
         return id;
     }
