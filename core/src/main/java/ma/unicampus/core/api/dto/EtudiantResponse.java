@@ -17,6 +17,7 @@ public class EtudiantResponse {
     private String filiereNom;
     private boolean boursier;
     private boolean archive;
+    private Long version;
 
     public EtudiantResponse() {
     }
@@ -123,5 +124,13 @@ public class EtudiantResponse {
 
     public void setArchive(boolean archive) {
         this.archive = archive;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }
