@@ -4,18 +4,22 @@ import jakarta.ejb.EJB;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import ma.unicampus.core.api.dto.EtudiantRequest;
 import ma.unicampus.core.api.dto.EtudiantResponse;
+import ma.unicampus.core.api.dto.EtudiantSearchCriteria;
+import ma.unicampus.core.api.dto.PageResponse;
 import ma.unicampus.core.service.EtudiantService;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
@@ -34,6 +38,29 @@ public class EtudiantResource {
 
     @Context
     private UriInfo uriInfo;
+
+    @GET
+    @Operation(summary = "Rechercher des étudiants avec filtres multicritères et pagination (F-05)")
+    @APIResponse(responseCode = "200", description = "Page d’étudiants retournée")
+    public PageResponse<EtudiantResponse> rechercher(
+            @QueryParam("nom") String nom,
+            @QueryParam("cne") String cne,
+            @QueryParam("filiereId") Long filiereId,
+            @QueryParam("promotion") String promotion,
+            @QueryParam("statut") EtudiantSearchCriteria.StatutEtudiant statut,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size
+    ) {
+        EtudiantSearchCriteria criteria = new EtudiantSearchCriteria();
+        criteria.setNom(nom);
+        criteria.setCne(cne);
+        criteria.setFiliereId(filiereId);
+        criteria.setPromotion(promotion);
+        criteria.setStatut(statut);
+        criteria.setPage(page);
+        criteria.setSize(size);
+        return etudiantService.rechercher(criteria);
+    }
 
     @GET
     @Path("/{id}")
