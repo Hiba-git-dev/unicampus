@@ -5,13 +5,28 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.NamedQueries;
+import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 
 @Entity
 @Table(name = "etudiants")
+@NamedQueries({
+        @NamedQuery(
+                name = Etudiant.COUNT_BY_CNE,
+                query = "SELECT COUNT(e) FROM Etudiant e WHERE e.cne = :cne"
+        ),
+        @NamedQuery(
+                name = Etudiant.COUNT_BY_CNE_EXCLUDING_ID,
+                query = "SELECT COUNT(e) FROM Etudiant e WHERE e.cne = :cne AND e.id <> :id"
+        )
+})
 public class Etudiant extends Personne {
+
+    public static final String COUNT_BY_CNE = "Etudiant.countByCne";
+    public static final String COUNT_BY_CNE_EXCLUDING_ID = "Etudiant.countByCneExcludingId";
 
     @Column(nullable = false, unique = true)
     private String cne;

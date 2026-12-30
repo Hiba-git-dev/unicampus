@@ -63,6 +63,10 @@ public class EtudiantService {
         return versResponse(etudiant);
     }
 
+    public EtudiantResponse trouverParId(Long id) {
+        return versResponse(trouverEtudiant(id));
+    }
+
     public EtudiantResponse archiver(Long id) {
         Etudiant etudiant = trouverEtudiant(id);
         etudiant.setArchive(true);
@@ -71,7 +75,7 @@ public class EtudiantService {
     }
 
     private void verifierUnicite(EtudiantRequest request, Long etudiantId) {
-        if (existePersonneAvec("cin", request.getCin(), etudiantId)) {
+        if (existePersonneParCin(request.getCin(), etudiantId)) {
             throw new EtudiantServiceException(
                     ErrorType.CONFLICT,
                     "Le CIN est déjà utilisé par une autre personne."
@@ -83,7 +87,7 @@ public class EtudiantService {
                     "Le CNE est déjà utilisé par un autre étudiant."
             );
         }
-        if (existePersonneAvec("email", request.getEmail(), etudiantId)) {
+        if (existePersonneParEmail(request.getEmail(), etudiantId)) {
             throw new EtudiantServiceException(
                     ErrorType.CONFLICT,
                     "L’adresse email est déjà utilisée par une autre personne."
@@ -91,32 +95,40 @@ public class EtudiantService {
         }
     }
 
-    private boolean existePersonneAvec(String champ, String valeur, Long etudiantId) {
-        String jpql = "SELECT COUNT(p) FROM Personne p WHERE p." + champ + " = :valeur";
-        if (etudiantId != null) {
-            jpql += " AND p.id <> :id";
+    private boolean existePersonneParCin(String cin, Long etudiantId) {
+        if (etudiantId == null) {
+            return entityManager.createNamedQuery(Personne.COUNT_BY_CIN, Long.class)
+                    .setParameter("cin", cin)
+                    .getSingleResult() > 0;
         }
+        return entityManager.createNamedQuery(Personne.COUNT_BY_CIN_EXCLUDING_ID, Long.class)
+                .setParameter("cin", cin)
+                .setParameter("id", etudiantId)
+                .getSingleResult() > 0;
+    }
 
-        var query = entityManager.createQuery(jpql, Long.class)
-                .setParameter("valeur", valeur);
-        if (etudiantId != null) {
-            query.setParameter("id", etudiantId);
+    private boolean existePersonneParEmail(String email, Long etudiantId) {
+        if (etudiantId == null) {
+            return entityManager.createNamedQuery(Personne.COUNT_BY_EMAIL, Long.class)
+                    .setParameter("email", email)
+                    .getSingleResult() > 0;
         }
-        return query.getSingleResult() > 0;
+        return entityManager.createNamedQuery(Personne.COUNT_BY_EMAIL_EXCLUDING_ID, Long.class)
+                .setParameter("email", email)
+                .setParameter("id", etudiantId)
+                .getSingleResult() > 0;
     }
 
     private boolean existeEtudiantAvecCne(String cne, Long etudiantId) {
-        String jpql = "SELECT COUNT(e) FROM Etudiant e WHERE e.cne = :cne";
-        if (etudiantId != null) {
-            jpql += " AND e.id <> :id";
+        if (etudiantId == null) {
+            return entityManager.createNamedQuery(Etudiant.COUNT_BY_CNE, Long.class)
+                    .setParameter("cne", cne)
+                    .getSingleResult() > 0;
         }
-
-        var query = entityManager.createQuery(jpql, Long.class)
-                .setParameter("cne", cne);
-        if (etudiantId != null) {
-            query.setParameter("id", etudiantId);
-        }
-        return query.getSingleResult() > 0;
+        return entityManager.createNamedQuery(Etudiant.COUNT_BY_CNE_EXCLUDING_ID, Long.class)
+                .setParameter("cne", cne)
+                .setParameter("id", etudiantId)
+                .getSingleResult() > 0;
     }
 
     private Filiere trouverFiliere(Long filiereId) {
@@ -156,6 +168,7 @@ public class EtudiantService {
         response.setFiliereNom(etudiant.getFiliere().getNom());
         response.setBoursier(etudiant.isBoursier());
         response.setArchive(etudiant.isArchive());
+        response.setVersion(etudiant.getVersion());
         return response;
     }
 

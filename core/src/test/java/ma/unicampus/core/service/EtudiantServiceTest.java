@@ -6,6 +6,7 @@ import ma.unicampus.core.api.dto.EtudiantRequest;
 import ma.unicampus.core.api.dto.EtudiantResponse;
 import ma.unicampus.core.domain.Etudiant;
 import ma.unicampus.core.domain.Filiere;
+import ma.unicampus.core.domain.Personne;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -128,6 +130,31 @@ class EtudiantServiceTest {
     }
 
     @Test
+    void trouverParIdRetourneLeDto() {
+        Etudiant etudiant = creerEtudiant();
+        when(entityManager.find(Etudiant.class, 5L)).thenReturn(etudiant);
+
+        EtudiantResponse response = service.trouverParId(5L);
+
+        assertEquals("CNE123", response.getCne());
+        assertEquals("INFO", response.getFiliereCode());
+        assertEquals("sara@example.com", response.getEmail());
+    }
+
+    @Test
+    void trouverParIdRefuseUnEtudiantInexistant() {
+        when(entityManager.find(Etudiant.class, 99L)).thenReturn(null);
+
+        EtudiantService.EtudiantServiceException exception = assertThrows(
+                EtudiantService.EtudiantServiceException.class,
+                () -> service.trouverParId(99L)
+        );
+
+        assertEquals(EtudiantService.ErrorType.NOT_FOUND, exception.getErrorType());
+        assertEquals("L’étudiant demandé n’existe pas.", exception.getMessage());
+    }
+
+    @Test
     void modifierExclutLesIdentifiantsDeLEtudiantModifieDesVerifications() {
         preparerComptages(0, 0, 0);
         Etudiant etudiant = creerEtudiant();
@@ -137,9 +164,11 @@ class EtudiantServiceTest {
         EtudiantResponse response = service.modifier(5L, request);
 
         ArgumentCaptor<String> requetes = ArgumentCaptor.forClass(String.class);
-        verify(entityManager, org.mockito.Mockito.times(3))
-                .createQuery(requetes.capture(), eq(Long.class));
-        assertTrue(requetes.getAllValues().stream().allMatch(jpql -> jpql.contains("id <> :id")));
+        verify(entityManager, times(3))
+                .createNamedQuery(requetes.capture(), eq(Long.class));
+        assertEquals(Personne.COUNT_BY_CIN_EXCLUDING_ID, requetes.getAllValues().get(0));
+        assertEquals(Etudiant.COUNT_BY_CNE_EXCLUDING_ID, requetes.getAllValues().get(1));
+        assertEquals(Personne.COUNT_BY_EMAIL_EXCLUDING_ID, requetes.getAllValues().get(2));
         assertEquals("CNE123", response.getCne());
         verify(entityManager).flush();
     }
@@ -156,7 +185,7 @@ class EtudiantServiceTest {
         );
 
         assertEquals("Un étudiant archivé ne peut pas être modifié.", exception.getMessage());
-        verify(entityManager, never()).createQuery(anyString(), eq(Long.class));
+        verify(entityManager, never()).createNamedQuery(anyString(), eq(Long.class));
         verify(entityManager, never()).flush();
     }
 
@@ -173,7 +202,7 @@ class EtudiantServiceTest {
     }
 
     private void preparerComptages(long... resultats) {
-        when(entityManager.createQuery(anyString(), eq(Long.class))).thenReturn(countQuery);
+        when(entityManager.createNamedQuery(anyString(), eq(Long.class))).thenReturn(countQuery);
         when(countQuery.setParameter(anyString(), any())).thenReturn(countQuery);
         int[] index = {0};
         when(countQuery.getSingleResult()).thenAnswer(invocation -> resultats[index[0]++]);
