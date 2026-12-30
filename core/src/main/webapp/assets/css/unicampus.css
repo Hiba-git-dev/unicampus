@@ -1,0 +1,154 @@
+:root {
+    --uc-blue: #14406b;
+    --uc-blue-dark: #0d2c4a;
+    --uc-accent: #c98a2d;
+    --uc-bg: #f4f6f9;
+    --uc-card: #ffffff;
+    --uc-text: #1d2733;
+    --uc-muted: #5b6b7c;
+    --uc-border: #d8e0e9;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: var(--uc-bg);
+    color: var(--uc-text);
+    line-height: 1.55;
+}
+
+.site-header {
+    background: var(--uc-blue);
+    color: #fff;
+    border-bottom: 4px solid var(--uc-accent);
+}
+
+.header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0.9rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+}
+
+.brand {
+    color: #fff;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-name {
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.brand-tagline {
+    font-size: 0.8rem;
+    color: #c9d8e8;
+}
+
+.main-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    flex: 1;
+}
+
+.main-nav a {
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.main-nav a:hover {
+    text-decoration: underline;
+}
+
+.nav-soon {
+    color: #a9c0d8;
+}
+
+.lang-switch {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.lang-switch a {
+    color: #c9d8e8;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.lang-switch a:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+.page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 3rem;
+}
+
+.hero h1 {
+    margin: 0 0 0.5rem;
+    color: var(--uc-blue-dark);
+    font-size: 2rem;
+}
+
+.hero-intro {
+    max-width: 46rem;
+    color: var(--uc-muted);
+    font-size: 1.05rem;
+}
+
+.user-line {
+    font-weight: 600;
+    color: var(--uc-blue);
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1.25rem;
+    margin-top: 2rem;
+}
+
+.card {
+    background: var(--uc-card);
+    border: 1px solid var(--uc-border);
+    border-top: 4px solid var(--uc-blue);
+    border-radius: 8px;
+    padding: 1.25rem;
+}
+
+.card h2 {
+    margin-top: 0;
+    font-size: 1.1rem;
+    color: var(--uc-blue-dark);
+}
+
+.card p {
+    margin-bottom: 0;
+    color: var(--uc-muted);
+}
+
+.site-footer {
+    border-top: 1px solid var(--uc-border);
+    color: var(--uc-muted);
+    text-align: center;
+    padding: 1.25rem;
+    font-size: 0.9rem;
+}
+
+a {
+    color: var(--uc-blue);
+}
