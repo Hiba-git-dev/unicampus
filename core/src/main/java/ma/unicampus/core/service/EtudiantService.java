@@ -4,11 +4,24 @@ import jakarta.ejb.ApplicationException;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import ma.unicampus.core.api.dto.EtudiantRequest;
 import ma.unicampus.core.api.dto.EtudiantResponse;
+import ma.unicampus.core.api.dto.EtudiantSearchCriteria;
+import ma.unicampus.core.api.dto.PageResponse;
+import ma.unicampus.core.domain.DossierAcademique;
 import ma.unicampus.core.domain.Etudiant;
 import ma.unicampus.core.domain.Filiere;
 import ma.unicampus.core.domain.Personne;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 @Stateless
 public class EtudiantService {
@@ -65,6 +78,88 @@ public class EtudiantService {
 
     public EtudiantResponse trouverParId(Long id) {
         return versResponse(trouverEtudiant(id));
+    }
+
+    public PageResponse<EtudiantResponse> rechercher(EtudiantSearchCriteria criteria) {
+        EtudiantSearchCriteria effectifs = criteria != null ? criteria : new EtudiantSearchCriteria();
+        int page = Math.max(0, effectifs.getPage());
+        int size = effectifs.getSize() <= 0
+                ? EtudiantSearchCriteria.DEFAULT_SIZE
+                : Math.min(effectifs.getSize(), EtudiantSearchCriteria.MAX_SIZE);
+
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+
+        CriteriaQuery<Etudiant> query = cb.createQuery(Etudiant.class);
+        Root<Etudiant> root = query.from(Etudiant.class);
+        List<Predicate> predicats = construirePredicats(cb, query, root, effectifs);
+        if (!predicats.isEmpty()) {
+            query.where(predicats.toArray(new Predicate[0]));
+        }
+        query.orderBy(cb.asc(root.get("nom")), cb.asc(root.get("prenom")));
+
+        TypedQuery<Etudiant> typedQuery = entityManager.createQuery(query);
+        typedQuery.setFirstResult(page * size);
+        typedQuery.setMaxResults(size);
+        List<EtudiantResponse> items = typedQuery.getResultList()
+                .stream()
+                .map(this::versResponse)
+                .toList();
+
+        CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
+        Root<Etudiant> countRoot = countQuery.from(Etudiant.class);
+        List<Predicate> countPredicats = construirePredicats(cb, countQuery, countRoot, effectifs);
+        countQuery.select(cb.count(countRoot));
+        if (!countPredicats.isEmpty()) {
+            countQuery.where(countPredicats.toArray(new Predicate[0]));
+        }
+        long total = entityManager.createQuery(countQuery).getSingleResult();
+
+        return new PageResponse<>(items, page, size, total);
+    }
+
+    private List<Predicate> construirePredicats(CriteriaBuilder cb,
+                                                CriteriaQuery<?> query,
+                                                Root<Etudiant> root,
+                                                EtudiantSearchCriteria criteria) {
+        List<Predicate> predicats = new ArrayList<>();
+
+        if (criteria.getNom() != null && !criteria.getNom().isBlank()) {
+            String motif = "%" + criteria.getNom().trim().toLowerCase(Locale.ROOT) + "%";
+            Predicate matchNom = cb.like(cb.lower(root.get("nom")), motif);
+            Predicate matchPrenom = cb.like(cb.lower(root.get("prenom")), motif);
+            predicats.add(cb.or(matchNom, matchPrenom));
+        }
+
+        if (criteria.getCne() != null && !criteria.getCne().isBlank()) {
+            String motifCne = "%" + criteria.getCne().trim().toLowerCase(Locale.ROOT) + "%";
+            predicats.add(cb.like(cb.lower(root.get("cne")), motifCne));
+        }
+
+        if (criteria.getFiliereId() != null) {
+            predicats.add(cb.equal(root.get("filiere").get("id"), criteria.getFiliereId()));
+        }
+
+        if (criteria.getPromotion() != null && !criteria.getPromotion().isBlank()) {
+            Subquery<Long> subquery = query.subquery(Long.class);
+            Root<DossierAcademique> dossierRoot = subquery.from(DossierAcademique.class);
+            subquery.select(dossierRoot.get("etudiant").get("id"))
+                    .where(
+                            cb.equal(dossierRoot.get("etudiant").get("id"), root.get("id")),
+                            cb.equal(dossierRoot.get("promotion"), criteria.getPromotion().trim())
+                    );
+            predicats.add(cb.exists(subquery));
+        }
+
+        if (criteria.getStatut() != null) {
+            switch (criteria.getStatut()) {
+                case ACTIF -> predicats.add(cb.isFalse(root.get("archive")));
+                case ARCHIVE -> predicats.add(cb.isTrue(root.get("archive")));
+                case BOURSIER -> predicats.add(cb.isTrue(root.get("boursier")));
+                case NON_BOURSIER -> predicats.add(cb.isFalse(root.get("boursier")));
+            }
+        }
+
+        return predicats;
     }
 
     public EtudiantResponse archiver(Long id) {
