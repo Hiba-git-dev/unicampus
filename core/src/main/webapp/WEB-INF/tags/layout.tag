@@ -35,7 +35,7 @@
                 <a href="${pageContext.request.contextPath}/examens"><fmt:message key="nav.exams"/></a>
             </c:if>
             <c:if test="${pageContext.request.isUserInRole('ENSEIGNANT') or pageContext.request.isUserInRole('ETUDIANT')}">
-                <span class="nav-soon"><fmt:message key="nav.virtualClass"/></span>
+                <a href="${pageContext.request.contextPath}/classe-virtuelle"><fmt:message key="nav.virtualClass"/></a>
             </c:if>
             <c:if test="${pageContext.request.userPrincipal != null}">
                 <span class="nav-soon"><fmt:message key="nav.notifications"/></span>
