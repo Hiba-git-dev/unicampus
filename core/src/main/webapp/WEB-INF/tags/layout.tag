@@ -28,7 +28,8 @@
                 <span class="nav-soon"><fmt:message key="nav.enrollments"/></span>
             </c:if>
             <c:if test="${pageContext.request.userPrincipal != null}">
-                <span class="nav-soon"><fmt:message key="nav.schedule"/></span>
+                <a href="${pageContext.request.contextPath}/catalogue"><fmt:message key="nav.catalogue"/></a>
+                <a href="${pageContext.request.contextPath}/planning"><fmt:message key="nav.schedule"/></a>
             </c:if>
             <c:if test="${pageContext.request.isUserInRole('ENSEIGNANT') or pageContext.request.isUserInRole('RESPONSABLE_FILIERE') or pageContext.request.isUserInRole('SCOLARITE') or pageContext.request.isUserInRole('ETUDIANT')}">
                 <span class="nav-soon"><fmt:message key="nav.exams"/></span>
