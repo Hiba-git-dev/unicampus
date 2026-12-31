@@ -287,3 +287,4 @@ button.button {
 .classe-messages{border:1px solid #ccc;border-radius:.5rem;min-height:12rem;max-height:24rem;overflow:auto;padding:1rem}
 @media(max-width:700px){.classe-grid{grid-template-columns:1fr}}
 .notification{border:1px solid #ccc;border-radius:.5rem;padding:1rem;margin:.5rem 0}.notification-non-lue{border-left:.4rem solid #2563eb}
+.barre-ligne{display:flex;align-items:center;gap:1rem;margin:.4rem 0}.barre{flex:1;background:#e5e7eb;border-radius:1rem;height:1rem}.barre-remplie{background:#2563eb;border-radius:1rem;height:100%}

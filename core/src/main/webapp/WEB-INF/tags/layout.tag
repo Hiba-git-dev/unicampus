@@ -41,7 +41,7 @@
                 <a href="${pageContext.request.contextPath}/notifications"><fmt:message key="nav.notifications"/></a>
             </c:if>
             <c:if test="${pageContext.request.isUserInRole('ADMIN') or pageContext.request.isUserInRole('RESPONSABLE_FILIERE') or pageContext.request.isUserInRole('SCOLARITE') or pageContext.request.isUserInRole('COMPTABLE') or pageContext.request.isUserInRole('BIBLIOTHECAIRE')}">
-                <span class="nav-soon"><fmt:message key="nav.dashboard"/></span>
+                <a href="${pageContext.request.contextPath}/dashboard"><fmt:message key="nav.dashboard"/></a>
             </c:if>
         </nav>
         <div class="lang-switch">
