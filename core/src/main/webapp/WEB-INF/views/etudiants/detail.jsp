@@ -9,6 +9,9 @@
             <a class="button" href="${pageContext.request.contextPath}/dossier?etudiantId=${etudiant.id}">
                 <fmt:message key="dossier.title"/>
             </a>
+            <a class="button" href="${pageContext.request.contextPath}/inscriptions?etudiantId=${etudiant.id}">
+                <fmt:message key="inscriptions.title"/>
+            </a>
             <a href="${pageContext.request.contextPath}/etudiants">
                 <fmt:message key="students.backToList"/>
             </a>
