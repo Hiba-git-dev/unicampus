@@ -1,74 +1,58 @@
 package ma.unicampus.core.web.support;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
+import ma.unicampus.core.web.FakeHttp;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class CsrfTokenManagerTest {
 
     @Test
     void creeUnJetonEtLeConserveEnSession() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpSession session = mock(HttpSession.class);
-        when(request.getSession(true)).thenReturn(session);
-        when(session.getAttribute(CsrfTokenManager.SESSION_ATTRIBUTE)).thenReturn(null);
+        FakeHttp.Request request = new FakeHttp.Request();
 
-        String token = CsrfTokenManager.token(request);
+        String token = CsrfTokenManager.token(request.proxy);
 
         assertFalse(token.isBlank());
-        verify(session).setAttribute(CsrfTokenManager.SESSION_ATTRIBUTE, token);
+        assertEquals(token, request.session.attributes.get(CsrfTokenManager.SESSION_ATTRIBUTE));
     }
 
     @Test
     void reutiliseLeJetonExistant() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpSession session = mock(HttpSession.class);
-        when(request.getSession(true)).thenReturn(session);
-        when(session.getAttribute(CsrfTokenManager.SESSION_ATTRIBUTE)).thenReturn("jeton-existant");
+        FakeHttp.Request request = new FakeHttp.Request().withSession();
+        request.session.attributes.put(CsrfTokenManager.SESSION_ATTRIBUTE, "jeton-existant");
 
-        assertEquals("jeton-existant", CsrfTokenManager.token(request));
+        assertEquals("jeton-existant", CsrfTokenManager.token(request.proxy));
     }
 
     @Test
     void deuxJetonsCreesSontDifferents() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpSession session = mock(HttpSession.class);
-        when(request.getSession(true)).thenReturn(session);
-        when(session.getAttribute(CsrfTokenManager.SESSION_ATTRIBUTE)).thenReturn(null);
+        String premier = CsrfTokenManager.token(new FakeHttp.Request().proxy);
+        String second = CsrfTokenManager.token(new FakeHttp.Request().proxy);
 
-        assertNotEquals(CsrfTokenManager.token(request), CsrfTokenManager.token(request));
+        assertNotEquals(premier, second);
     }
 
     @Test
     void valideLeBonJetonEtRefuseLesAutres() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpSession session = mock(HttpSession.class);
-        when(request.getSession(false)).thenReturn(session);
-        when(session.getAttribute(CsrfTokenManager.SESSION_ATTRIBUTE)).thenReturn("bon-jeton");
+        FakeHttp.Request request = new FakeHttp.Request().withSession();
+        request.session.attributes.put(CsrfTokenManager.SESSION_ATTRIBUTE, "bon-jeton");
 
-        when(request.getParameter(CsrfTokenManager.FORM_PARAMETER)).thenReturn("bon-jeton");
-        assertTrue(CsrfTokenManager.isValid(request));
+        request.parameters.put(CsrfTokenManager.FORM_PARAMETER, "bon-jeton");
+        assertTrue(CsrfTokenManager.isValid(request.proxy));
 
-        when(request.getParameter(CsrfTokenManager.FORM_PARAMETER)).thenReturn("mauvais-jeton");
-        assertFalse(CsrfTokenManager.isValid(request));
+        request.parameters.put(CsrfTokenManager.FORM_PARAMETER, "mauvais-jeton");
+        assertFalse(CsrfTokenManager.isValid(request.proxy));
 
-        when(request.getParameter(CsrfTokenManager.FORM_PARAMETER)).thenReturn(null);
-        assertFalse(CsrfTokenManager.isValid(request));
+        request.parameters.remove(CsrfTokenManager.FORM_PARAMETER);
+        assertFalse(CsrfTokenManager.isValid(request.proxy));
     }
 
     @Test
     void refuseSansSession() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getSession(false)).thenReturn(null);
-
-        assertFalse(CsrfTokenManager.isValid(request));
+        assertFalse(CsrfTokenManager.isValid(new FakeHttp.Request().proxy));
     }
 }
