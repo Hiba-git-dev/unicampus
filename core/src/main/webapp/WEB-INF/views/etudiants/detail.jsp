@@ -5,9 +5,14 @@
 <uc:layout titleKey="students.detail.title">
     <div class="page-heading">
         <h1><c:out value="${etudiant.nom}"/> <c:out value="${etudiant.prenom}"/></h1>
-        <a href="${pageContext.request.contextPath}/etudiants">
-            <fmt:message key="students.backToList"/>
-        </a>
+        <span>
+            <a class="button" href="${pageContext.request.contextPath}/dossier?etudiantId=${etudiant.id}">
+                <fmt:message key="dossier.title"/>
+            </a>
+            <a href="${pageContext.request.contextPath}/etudiants">
+                <fmt:message key="students.backToList"/>
+            </a>
+        </span>
     </div>
 
     <c:if test="${not empty flash}">
