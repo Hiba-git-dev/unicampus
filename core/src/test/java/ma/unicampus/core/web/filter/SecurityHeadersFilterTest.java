@@ -1,30 +1,27 @@
 package ma.unicampus.core.web.filter;
 
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import ma.unicampus.core.web.FakeHttp;
 import org.junit.jupiter.api.Test;
 
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SecurityHeadersFilterTest {
 
     @Test
     void poseLesEnTetesDeSecuriteS12() throws Exception {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpServletResponse response = mock(HttpServletResponse.class);
-        FilterChain chain = mock(FilterChain.class);
+        FakeHttp.Request request = new FakeHttp.Request();
+        FakeHttp.Response response = new FakeHttp.Response();
+        FakeHttp.Chain chain = new FakeHttp.Chain();
 
-        new SecurityHeadersFilter().doFilter(request, response, chain);
+        new SecurityHeadersFilter().doFilter(request.proxy, response.proxy, chain.proxy);
 
-        verify(response).setHeader(eq("Content-Security-Policy"), contains("default-src 'self'"));
-        verify(response).setHeader(eq("Content-Security-Policy"), contains("frame-ancestors 'none'"));
-        verify(response).setHeader("X-Content-Type-Options", "nosniff");
-        verify(response).setHeader("X-Frame-Options", "DENY");
-        verify(response).setHeader(eq("Strict-Transport-Security"), contains("max-age="));
-        verify(chain).doFilter(request, response);
+        String csp = response.headers.get("Content-Security-Policy");
+        assertTrue(csp.contains("default-src 'self'"));
+        assertTrue(csp.contains("frame-ancestors 'none'"));
+        assertEquals("nosniff", response.headers.get("X-Content-Type-Options"));
+        assertEquals("DENY", response.headers.get("X-Frame-Options"));
+        assertTrue(response.headers.get("Strict-Transport-Security").contains("max-age="));
+        assertTrue(chain.called);
     }
 }

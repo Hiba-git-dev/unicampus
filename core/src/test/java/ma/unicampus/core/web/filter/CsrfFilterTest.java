@@ -1,88 +1,74 @@
 package ma.unicampus.core.web.filter;
 
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
+import ma.unicampus.core.web.FakeHttp;
 import ma.unicampus.core.web.support.CsrfTokenManager;
 import org.junit.jupiter.api.Test;
 
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CsrfFilterTest {
 
     private final CsrfFilter filter = new CsrfFilter();
 
+    private FakeHttp.Request request(String uri, String method) {
+        FakeHttp.Request request = new FakeHttp.Request();
+        request.requestUri = uri;
+        request.method = method;
+        return request;
+    }
+
     @Test
     void postSansJetonValideDonne403() throws Exception {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpServletResponse response = mock(HttpServletResponse.class);
-        FilterChain chain = mock(FilterChain.class);
-        when(request.getContextPath()).thenReturn("/core");
-        when(request.getRequestURI()).thenReturn("/core/etudiants");
-        when(request.getMethod()).thenReturn("POST");
-        when(request.getSession(false)).thenReturn(null);
+        FakeHttp.Request request = request("/core/etudiants", "POST");
+        FakeHttp.Response response = new FakeHttp.Response();
+        FakeHttp.Chain chain = new FakeHttp.Chain();
 
-        filter.doFilter(request, response, chain);
+        filter.doFilter(request.proxy, response.proxy, chain.proxy);
 
-        verify(response).sendError(HttpServletResponse.SC_FORBIDDEN);
-        verify(chain, never()).doFilter(request, response);
+        assertEquals(HttpServletResponse.SC_FORBIDDEN, response.error);
+        assertFalse(chain.called);
     }
 
     @Test
     void postAvecJetonValidePasse() throws Exception {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpServletResponse response = mock(HttpServletResponse.class);
-        FilterChain chain = mock(FilterChain.class);
-        HttpSession session = mock(HttpSession.class);
-        when(request.getContextPath()).thenReturn("/core");
-        when(request.getRequestURI()).thenReturn("/core/etudiants");
-        when(request.getMethod()).thenReturn("POST");
-        when(request.getSession(false)).thenReturn(session);
-        when(session.getAttribute(CsrfTokenManager.SESSION_ATTRIBUTE)).thenReturn("jeton");
-        when(request.getParameter(CsrfTokenManager.FORM_PARAMETER)).thenReturn("jeton");
+        FakeHttp.Request request = request("/core/etudiants", "POST").withSession();
+        request.session.attributes.put(CsrfTokenManager.SESSION_ATTRIBUTE, "jeton");
+        request.parameters.put(CsrfTokenManager.FORM_PARAMETER, "jeton");
+        FakeHttp.Response response = new FakeHttp.Response();
+        FakeHttp.Chain chain = new FakeHttp.Chain();
 
-        filter.doFilter(request, response, chain);
+        filter.doFilter(request.proxy, response.proxy, chain.proxy);
 
-        verify(chain).doFilter(request, response);
-        verify(response, never()).sendError(HttpServletResponse.SC_FORBIDDEN);
+        assertTrue(chain.called);
+        assertNull(response.error);
     }
 
     @Test
     void getExposeLeJetonAuxJsp() throws Exception {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpServletResponse response = mock(HttpServletResponse.class);
-        FilterChain chain = mock(FilterChain.class);
-        HttpSession session = mock(HttpSession.class);
-        when(request.getContextPath()).thenReturn("/core");
-        when(request.getRequestURI()).thenReturn("/core/accueil");
-        when(request.getMethod()).thenReturn("GET");
-        when(request.getSession(true)).thenReturn(session);
-        when(session.getAttribute(CsrfTokenManager.SESSION_ATTRIBUTE)).thenReturn("jeton");
+        FakeHttp.Request request = request("/core/accueil", "GET").withSession();
+        request.session.attributes.put(CsrfTokenManager.SESSION_ATTRIBUTE, "jeton");
+        FakeHttp.Response response = new FakeHttp.Response();
+        FakeHttp.Chain chain = new FakeHttp.Chain();
 
-        filter.doFilter(request, response, chain);
+        filter.doFilter(request.proxy, response.proxy, chain.proxy);
 
-        verify(request).setAttribute(eq(CsrfTokenManager.REQUEST_ATTRIBUTE), anyString());
-        verify(chain).doFilter(request, response);
+        assertEquals("jeton", request.attributes.get(CsrfTokenManager.REQUEST_ATTRIBUTE));
+        assertTrue(chain.called);
     }
 
     @Test
     void apiRestEstExclueDuControleCsrf() throws Exception {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpServletResponse response = mock(HttpServletResponse.class);
-        FilterChain chain = mock(FilterChain.class);
-        when(request.getContextPath()).thenReturn("/core");
-        when(request.getRequestURI()).thenReturn("/core/api/v1/etudiants");
-        when(request.getMethod()).thenReturn("POST");
+        FakeHttp.Request request = request("/core/api/v1/etudiants", "POST");
+        FakeHttp.Response response = new FakeHttp.Response();
+        FakeHttp.Chain chain = new FakeHttp.Chain();
 
-        filter.doFilter(request, response, chain);
+        filter.doFilter(request.proxy, response.proxy, chain.proxy);
 
-        verify(chain).doFilter(request, response);
-        verify(response, never()).sendError(HttpServletResponse.SC_FORBIDDEN);
+        assertTrue(chain.called);
+        assertNull(response.error);
     }
 }

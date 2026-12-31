@@ -1,43 +1,36 @@
 package ma.unicampus.core.web.filter;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
+import ma.unicampus.core.web.FakeHttp;
 import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class LocaleFilterTest {
 
     @Test
     void choixEnSessionPrioritaire() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpSession session = mock(HttpSession.class);
-        when(request.getSession(false)).thenReturn(session);
-        when(session.getAttribute(LocaleFilter.SESSION_ATTRIBUTE)).thenReturn(Locale.ENGLISH);
-        when(request.getLocale()).thenReturn(Locale.FRENCH);
+        FakeHttp.Request request = new FakeHttp.Request().withSession();
+        request.session.attributes.put(LocaleFilter.SESSION_ATTRIBUTE, Locale.ENGLISH);
+        request.locale = Locale.FRENCH;
 
-        assertEquals(Locale.ENGLISH, LocaleFilter.resolveLocale(request));
+        assertEquals(Locale.ENGLISH, LocaleFilter.resolveLocale(request.proxy));
     }
 
     @Test
     void langueNavigateurSupportee() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getSession(false)).thenReturn(null);
-        when(request.getLocale()).thenReturn(Locale.US);
+        FakeHttp.Request request = new FakeHttp.Request();
+        request.locale = Locale.US;
 
-        assertEquals(Locale.ENGLISH, LocaleFilter.resolveLocale(request));
+        assertEquals(Locale.ENGLISH, LocaleFilter.resolveLocale(request.proxy));
     }
 
     @Test
     void francaisParDefautSiLangueNonSupportee() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getSession(false)).thenReturn(null);
-        when(request.getLocale()).thenReturn(Locale.GERMAN);
+        FakeHttp.Request request = new FakeHttp.Request();
+        request.locale = Locale.GERMAN;
 
-        assertEquals(Locale.FRENCH, LocaleFilter.resolveLocale(request));
+        assertEquals(Locale.FRENCH, LocaleFilter.resolveLocale(request.proxy));
     }
 }
