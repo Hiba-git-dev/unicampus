@@ -57,6 +57,7 @@ public final class FakeHttp {
         public Locale locale = Locale.FRENCH;
         public Dispatcher dispatcher = new Dispatcher();
         public Part part;
+        public java.security.Principal principal;
         public final HttpServletRequest proxy = proxy(HttpServletRequest.class, (methodName, args) -> switch (methodName) {
             case "getParameter" -> parameters.get((String) args[0]);
             case "getAttribute" -> attributes.get((String) args[0]);
@@ -83,7 +84,7 @@ public final class FakeHttp {
             case "getLocale" -> locale;
             case "getRequestDispatcher" -> dispatcher.proxy;
             case "getPart" -> part;
-            case "getUserPrincipal" -> null;
+            case "getUserPrincipal" -> principal;
             default -> defaultValue(methodName);
         });
 
