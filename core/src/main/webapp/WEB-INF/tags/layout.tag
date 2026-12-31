@@ -32,7 +32,7 @@
                 <a href="${pageContext.request.contextPath}/planning"><fmt:message key="nav.schedule"/></a>
             </c:if>
             <c:if test="${pageContext.request.isUserInRole('ENSEIGNANT') or pageContext.request.isUserInRole('RESPONSABLE_FILIERE') or pageContext.request.isUserInRole('SCOLARITE') or pageContext.request.isUserInRole('ETUDIANT')}">
-                <span class="nav-soon"><fmt:message key="nav.exams"/></span>
+                <a href="${pageContext.request.contextPath}/examens"><fmt:message key="nav.exams"/></a>
             </c:if>
             <c:if test="${pageContext.request.isUserInRole('ENSEIGNANT') or pageContext.request.isUserInRole('ETUDIANT')}">
                 <span class="nav-soon"><fmt:message key="nav.virtualClass"/></span>
