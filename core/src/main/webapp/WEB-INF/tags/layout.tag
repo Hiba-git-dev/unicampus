@@ -38,7 +38,7 @@
                 <a href="${pageContext.request.contextPath}/classe-virtuelle"><fmt:message key="nav.virtualClass"/></a>
             </c:if>
             <c:if test="${pageContext.request.userPrincipal != null}">
-                <span class="nav-soon"><fmt:message key="nav.notifications"/></span>
+                <a href="${pageContext.request.contextPath}/notifications"><fmt:message key="nav.notifications"/></a>
             </c:if>
             <c:if test="${pageContext.request.isUserInRole('ADMIN') or pageContext.request.isUserInRole('RESPONSABLE_FILIERE') or pageContext.request.isUserInRole('SCOLARITE') or pageContext.request.isUserInRole('COMPTABLE') or pageContext.request.isUserInRole('BIBLIOTHECAIRE')}">
                 <span class="nav-soon"><fmt:message key="nav.dashboard"/></span>

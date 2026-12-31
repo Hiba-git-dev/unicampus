@@ -286,3 +286,4 @@ button.button {
 .classe-grid{display:grid;grid-template-columns:1fr 2fr;gap:1.5rem}
 .classe-messages{border:1px solid #ccc;border-radius:.5rem;min-height:12rem;max-height:24rem;overflow:auto;padding:1rem}
 @media(max-width:700px){.classe-grid{grid-template-columns:1fr}}
+.notification{border:1px solid #ccc;border-radius:.5rem;padding:1rem;margin:.5rem 0}.notification-non-lue{border-left:.4rem solid #2563eb}
