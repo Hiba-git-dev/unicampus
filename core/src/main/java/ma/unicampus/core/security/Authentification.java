@@ -43,6 +43,8 @@ public class Authentification implements HttpAuthenticationMechanism {
     @Override
     public AuthenticationStatus validateRequest(HttpServletRequest req, HttpServletResponse res,
                                                 HttpMessageContext ctx) {
+        // Réservé au réseau Docker, sans route publique sur le Gateway.
+        if ("/interne/metrics".equals(req.getServletPath())) return ctx.doNothing();
         String header = req.getHeader("Authorization");
         if (header == null || !header.startsWith("Bearer ")) return ctx.responseUnauthorized();
         try {

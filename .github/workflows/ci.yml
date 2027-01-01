@@ -43,3 +43,23 @@ jobs:
           mvn -B -ntp -f ${{ matrix.module }}/pom.xml sonar:sonar \
             -Dsonar.organization="$SONAR_ORG" -Dsonar.host.url=https://sonarcloud.io \
             -Dsonar.projectKey="unicampus-${{ matrix.module }}" -Dsonar.qualitygate.wait=true
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - name: Démarrage du portail et des services E4
+        run: |
+          python3 deploy/init-env.py
+          docker compose config -q
+          docker compose up --build --wait --wait-timeout 300 gateway
+      - name: Vérifier authentification, propriété, audit et délégation
+        run: |
+          source .env
+          export DEMO_PASSWORD SERVICE_CLIENT_SECRET
+          bash deploy/smoke.sh
+      - if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail 100 core gateway keycloak postgres artemis | grep -Ei 'error|warn|failed|exception|started|deployed' | grep -Eiv 'password|secret|token=' || true
