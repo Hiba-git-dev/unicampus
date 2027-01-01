@@ -1,0 +1,33 @@
+server:
+  port: 8084
+spring:
+  application:
+    name: notification-service
+  config:
+    import: optional:configserver:http://config-service:8888
+  data:
+    mongodb:
+      host: mongo
+      database: notification
+      username: ${MONGO_USER}
+      password: ${MONGO_PASSWORD}
+      authentication-database: admin
+      auto-index-creation: true
+  mail:
+    host: mailhog
+    port: 1025
+    properties:
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 3000
+  security:
+    oauth2:
+      client:
+        registration:
+          coeur:
+            provider: keycloak
+            authorization-grant-type: client_credentials
+            client-id: unicampus-services
+            client-secret: ${SERVICE_CLIENT_SECRET}
+        provider:
+          keycloak:
+            token-uri: http://keycloak:8080/realms/unicampus/protocol/openid-connect/token

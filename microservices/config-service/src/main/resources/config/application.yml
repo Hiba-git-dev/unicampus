@@ -11,6 +11,13 @@ management:
     web:
       exposure:
         include: health
+  health:
+    # Un broker ou un serveur mail arrêté ne rend pas le service inutilisable :
+    # les envois attendent et repartent ensuite.
+    jms:
+      enabled: false
+    mail:
+      enabled: false
 spring:
   security:
     oauth2:
@@ -25,3 +32,6 @@ spring:
     broker-url: tcp://artemis:61616
     user: ${ARTEMIS_USER}
     password: ${ARTEMIS_PASSWORD}
+unicampus:
+  coeur:
+    url: http://core:8080/core
