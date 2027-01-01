@@ -156,7 +156,7 @@ services:
       ARTEMIS_USER: ${ARTEMIS_USER}
       ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
     ports: ["127.0.0.1:8083:8083"]
-    mem_limit: 512m
+    mem_limit: 768m
     depends_on:
       postgres: { condition: service_healthy }
       config-service: { condition: service_healthy }
