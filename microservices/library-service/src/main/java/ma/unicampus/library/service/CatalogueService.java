@@ -5,11 +5,13 @@ import ma.unicampus.library.api.dto.ExemplaireResponse;
 import ma.unicampus.library.api.dto.LocalisationRequest;
 import ma.unicampus.library.api.dto.OuvrageRequest;
 import ma.unicampus.library.api.dto.OuvrageResponse;
-import ma.unicampus.library.api.dto.PageResponse;
+import ma.unicampus.commun.PageResponse;
 import ma.unicampus.library.domain.Exemplaire;
 import ma.unicampus.library.domain.Ouvrage;
 import ma.unicampus.library.repository.ExemplaireRepository;
 import ma.unicampus.library.repository.OuvrageRepository;
+import ma.unicampus.commun.erreurs.ConflitException;
+import ma.unicampus.commun.erreurs.IntrouvableException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -24,10 +26,13 @@ public class CatalogueService {
 
     private final OuvrageRepository ouvrages;
     private final ExemplaireRepository exemplaires;
+    private final ReservationService reservations;
 
-    public CatalogueService(OuvrageRepository ouvrages, ExemplaireRepository exemplaires) {
+    public CatalogueService(OuvrageRepository ouvrages, ExemplaireRepository exemplaires,
+                            ReservationService reservations) {
         this.ouvrages = ouvrages;
         this.exemplaires = exemplaires;
+        this.reservations = reservations;
     }
 
     public PageResponse<OuvrageResponse> rechercher(String titre, String auteur, String etablissement,
@@ -70,12 +75,15 @@ public class CatalogueService {
 
     @Transactional
     public ExemplaireResponse ajouterExemplaire(Long ouvrageId, ExemplaireRequest r) {
-        Ouvrage ouvrage = ouvrage(ouvrageId);
+        Ouvrage ouvrage = ouvrages.verrouiller(ouvrageId).orElseThrow(CatalogueService::ouvrageInconnu);
         if (exemplaires.existsByCodeBarres(r.codeBarres())) {
             throw new ConflitException("Un exemplaire possède déjà ce code-barres.");
         }
-        return ExemplaireResponse.de(exemplaires.save(
-                new Exemplaire(ouvrage, r.codeBarres(), r.etablissementCode(), r.rayon())));
+        Exemplaire exemplaire = exemplaires.save(
+                new Exemplaire(ouvrage, r.codeBarres(), r.etablissementCode(), r.rayon()));
+        // Un nouvel exemplaire sert d'abord les étudiants déjà en attente.
+        reservations.attribuer(exemplaire);
+        return ExemplaireResponse.de(exemplaire);
     }
 
     @Transactional
@@ -87,7 +95,10 @@ public class CatalogueService {
     }
 
     private Ouvrage ouvrage(Long id) {
-        return ouvrages.findById(id)
-                .orElseThrow(() -> new IntrouvableException("L'ouvrage demandé n'existe pas."));
+        return ouvrages.findById(id).orElseThrow(CatalogueService::ouvrageInconnu);
+    }
+
+    private static IntrouvableException ouvrageInconnu() {
+        return new IntrouvableException("L'ouvrage demandé n'existe pas.");
     }
 }
