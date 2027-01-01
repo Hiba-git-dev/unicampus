@@ -59,6 +59,29 @@ services:
       start_period: 20s
     networks: [backend]
 
+  library-service:
+    build:
+      context: ./microservices
+      dockerfile: library-service/Dockerfile
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Dans Docker, refuser de démarrer sans la configuration partagée.
+      SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
+    ports: ["127.0.0.1:8081:8081"]
+    mem_limit: 512m
+    depends_on:
+      postgres: { condition: service_healthy }
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [backend, data]
+
 volumes:
   pgdata:
   artemisdata:
