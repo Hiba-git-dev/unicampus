@@ -24,7 +24,7 @@ public final class SecuriteHttp {
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(convertisseur)))
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/actuator/health", "/v3/api-docs/**",
+                        .requestMatchers("/actuator/health", "/actuator/prometheus", "/v3/api-docs/**",
                                 "/swagger-ui.html", "/swagger-ui/**").permitAll());
     }
 }

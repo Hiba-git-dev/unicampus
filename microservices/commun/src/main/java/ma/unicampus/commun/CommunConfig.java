@@ -13,7 +13,7 @@ import java.time.ZoneId;
 /** Briques partagées ; chaque service les active avec {@code @Import(CommunConfig.class)}. */
 @Configuration
 @EnableScheduling
-@Import({ErreurHandler.class, RolesKeycloak.class})
+@Import({ErreurHandler.class, RolesKeycloak.class, CorrelationFilter.class})
 public class CommunConfig {
 
     /** Horloge injectée : les tests peuvent figer la date. */

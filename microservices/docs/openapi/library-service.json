@@ -1,0 +1,995 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "UniCampus Library API",
+    "description": "Microservice bibliothèque d'UniCampus",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8081",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "jeton": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Catalogue",
+      "description": "Ouvrages, exemplaires et localisation par établissement (F-15)"
+    },
+    {
+      "name": "Prêts",
+      "description": "Prêts, réservations, pénalités et historique (F-16 à F-18)"
+    }
+  ],
+  "paths": {
+    "/api/v1/prets/{id}/retour": {
+      "put": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Enregistrer le retour d'un livre (BIBLIOTHECAIRE)",
+        "operationId": "retourner",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PretResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ouvrages/{id}": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Consulter un ouvrage",
+        "operationId": "trouver",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OuvrageResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Modifier un ouvrage (BIBLIOTHECAIRE)",
+        "operationId": "modifier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OuvrageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OuvrageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exemplaires/{id}/localisation": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Déplacer un exemplaire (BIBLIOTHECAIRE)",
+        "operationId": "deplacer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalisationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemplaireResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/etudiants/{etudiantId}/regularisation": {
+      "put": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Régulariser les retards après paiement (BIBLIOTHECAIRE)",
+        "operationId": "regulariser",
+        "parameters": [
+          {
+            "name": "etudiantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteLecteur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reservations": {
+      "post": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Réserver un ouvrage indisponible",
+        "operationId": "reserver",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/prets": {
+      "post": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Prêter un exemplaire à un étudiant (BIBLIOTHECAIRE)",
+        "operationId": "emprunter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PretRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PretResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ouvrages": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Rechercher des ouvrages (paginé)",
+        "operationId": "rechercher",
+        "parameters": [
+          {
+            "name": "titre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "auteur",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "etablissement",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseOuvrageResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Ajouter un ouvrage (BIBLIOTHECAIRE)",
+        "operationId": "creer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OuvrageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OuvrageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ouvrages/{id}/exemplaires": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Lister les exemplaires d'un ouvrage et leur localisation",
+        "operationId": "listerExemplaires",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExemplaireResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Ajouter un exemplaire (BIBLIOTHECAIRE)",
+        "operationId": "ajouterExemplaire",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExemplaireRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemplaireResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statistiques/ouvrages-plus-empruntes": {
+      "get": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Ouvrages les plus empruntés, pour le tableau de bord (F-30)",
+        "operationId": "plusEmpruntes",
+        "parameters": [
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "etablissement",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OuvrageEmprunte"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ouvrages/{id}/prets": {
+      "get": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Historique des prêts d'un ouvrage (BIBLIOTHECAIRE)",
+        "operationId": "historiqueOuvrage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PretResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/etudiants/{etudiantId}/reservations": {
+      "get": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Réservations d'un étudiant",
+        "operationId": "reservations",
+        "parameters": [
+          {
+            "name": "etudiantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/etudiants/{etudiantId}/prets": {
+      "get": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Historique des prêts d'un étudiant",
+        "operationId": "historiqueEtudiant",
+        "parameters": [
+          {
+            "name": "etudiantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PretResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/etudiants/{etudiantId}/compte": {
+      "get": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Suspension, blocage et pénalités d'un étudiant (RM-04)",
+        "operationId": "compte",
+        "parameters": [
+          {
+            "name": "etudiantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteLecteur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reservations/{id}": {
+      "delete": {
+        "tags": [
+          "Prêts"
+        ],
+        "summary": "Annuler une réservation",
+        "operationId": "annuler",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PretResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "etudiantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "exemplaireId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "titre": {
+            "type": "string"
+          },
+          "dateEmprunt": {
+            "type": "string",
+            "format": "date"
+          },
+          "dateEcheance": {
+            "type": "string",
+            "format": "date"
+          },
+          "dateRetour": {
+            "type": "string",
+            "format": "date"
+          },
+          "joursRetard": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "penalite": {
+            "type": "number"
+          },
+          "regularise": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OuvrageRequest": {
+        "type": "object",
+        "properties": {
+          "isbn": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\d{9}[\\dX]|\\d{13}"
+          },
+          "titre": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "auteur": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "categorie": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "anneePublication": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2100,
+            "minimum": 1400
+          }
+        },
+        "required": [
+          "auteur",
+          "isbn",
+          "titre"
+        ]
+      },
+      "OuvrageResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "titre": {
+            "type": "string"
+          },
+          "auteur": {
+            "type": "string"
+          },
+          "categorie": {
+            "type": "string"
+          },
+          "anneePublication": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LocalisationRequest": {
+        "type": "object",
+        "properties": {
+          "etablissementCode": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "rayon": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "etablissementCode",
+          "rayon"
+        ]
+      },
+      "ExemplaireResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ouvrageId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "codeBarres": {
+            "type": "string"
+          },
+          "etablissementCode": {
+            "type": "string"
+          },
+          "rayon": {
+            "type": "string"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "DISPONIBLE",
+              "EMPRUNTE",
+              "RESERVE"
+            ]
+          }
+        }
+      },
+      "CompteLecteur": {
+        "type": "object",
+        "properties": {
+          "suspendu": {
+            "type": "boolean"
+          },
+          "bloque": {
+            "type": "boolean"
+          },
+          "penalitesDues": {
+            "type": "number"
+          },
+          "retardsNonRegularises": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReservationRequest": {
+        "type": "object",
+        "properties": {
+          "ouvrageId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "etudiantId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "etudiantId",
+          "ouvrageId"
+        ]
+      },
+      "ReservationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ouvrageId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "titre": {
+            "type": "string"
+          },
+          "etudiantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "EN_ATTENTE",
+              "PRETE",
+              "HONOREE",
+              "ANNULEE",
+              "EXPIREE"
+            ]
+          },
+          "exemplaireId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expireLe": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "PretRequest": {
+        "type": "object",
+        "properties": {
+          "exemplaireId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "etudiantId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "etudiantId",
+          "exemplaireId"
+        ]
+      },
+      "ExemplaireRequest": {
+        "type": "object",
+        "properties": {
+          "codeBarres": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "etablissementCode": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "rayon": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "codeBarres",
+          "etablissementCode",
+          "rayon"
+        ]
+      },
+      "OuvrageEmprunte": {
+        "type": "object",
+        "properties": {
+          "ouvrageId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "titre": {
+            "type": "string"
+          },
+          "auteur": {
+            "type": "string"
+          },
+          "nombrePrets": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PageResponseOuvrageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OuvrageResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "jeton": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

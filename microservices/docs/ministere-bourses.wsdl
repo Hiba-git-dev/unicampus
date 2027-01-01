@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='UTF-8'?><wsdl:definitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:tns="http://ministere.ma/bourses" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:ns1="http://schemas.xmlsoap.org/soap/http" name="BourseService" targetNamespace="http://ministere.ma/bourses">
+  <wsdl:types>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://ministere.ma/bourses" elementFormDefault="unqualified" targetNamespace="http://ministere.ma/bourses" version="1.0">
+
+  <xs:element name="consulterBourse" type="tns:consulterBourse"/>
+
+  <xs:element name="consulterBourseResponse" type="tns:consulterBourseResponse"/>
+
+  <xs:complexType name="consulterBourse">
+    <xs:sequence>
+      <xs:element minOccurs="0" name="cne" type="xs:string"/>
+      <xs:element name="annee" type="xs:int"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="consulterBourseResponse">
+    <xs:sequence>
+      <xs:element minOccurs="0" name="statut" type="tns:statutBourse"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:simpleType name="statutBourse">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="TOTALE"/>
+      <xs:enumeration value="PARTIELLE"/>
+      <xs:enumeration value="AUCUNE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+</xs:schema>
+  </wsdl:types>
+  <wsdl:message name="consulterBourseResponse">
+    <wsdl:part element="tns:consulterBourseResponse" name="parameters">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="consulterBourse">
+    <wsdl:part element="tns:consulterBourse" name="parameters">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:portType name="BourseService">
+    <wsdl:operation name="consulterBourse">
+      <wsdl:input message="tns:consulterBourse" name="consulterBourse">
+    </wsdl:input>
+      <wsdl:output message="tns:consulterBourseResponse" name="consulterBourseResponse">
+    </wsdl:output>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="BourseServiceSoapBinding" type="tns:BourseService">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="consulterBourse">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="consulterBourse">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="consulterBourseResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="BourseService">
+    <wsdl:port binding="tns:BourseServiceSoapBinding" name="BoursePort">
+      <soap:address location="http://ministere-service:8090/services/bourses"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

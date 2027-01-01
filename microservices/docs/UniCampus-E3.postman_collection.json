@@ -1,0 +1,1255 @@
+{
+  "info": {
+    "name": "UniCampus - Microservices E3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "library-service",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "internship-service",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "tuition-service",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "notification-service",
+      "value": "http://localhost:8084"
+    },
+    {
+      "key": "ministere-service",
+      "value": "http://localhost:8090"
+    }
+  ],
+  "item": [
+    {
+      "name": "library-service",
+      "item": [
+        {
+          "name": "Enregistrer le retour d'un livre (BIBLIOTHECAIRE)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/prets/:id/retour",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "prets",
+                ":id",
+                "retour"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consulter un ouvrage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/ouvrages/:id",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ouvrages",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Modifier un ouvrage (BIBLIOTHECAIRE)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{library-service}}/api/v1/ouvrages/:id",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ouvrages",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"exemple\",\n  \"titre\": \"exemple\",\n  \"auteur\": \"exemple\",\n  \"categorie\": \"exemple\",\n  \"anneePublication\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Déplacer un exemplaire (BIBLIOTHECAIRE)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{library-service}}/api/v1/exemplaires/:id/localisation",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "exemplaires",
+                ":id",
+                "localisation"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"etablissementCode\": \"exemple\",\n  \"rayon\": \"exemple\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Régulariser les retards après paiement (BIBLIOTHECAIRE)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/etudiants/:etudiantId/regularisation",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "etudiants",
+                ":etudiantId",
+                "regularisation"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "etudiantId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Réserver un ouvrage indisponible",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{library-service}}/api/v1/reservations",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservations"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ouvrageId\": 1,\n  \"etudiantId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Prêter un exemplaire à un étudiant (BIBLIOTHECAIRE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{library-service}}/api/v1/prets",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "prets"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exemplaireId\": 1,\n  \"etudiantId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Rechercher des ouvrages (paginé)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/ouvrages",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ouvrages"
+              ],
+              "query": [
+                {
+                  "key": "titre",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "auteur",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "etablissement",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Ajouter un ouvrage (BIBLIOTHECAIRE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{library-service}}/api/v1/ouvrages",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ouvrages"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"exemple\",\n  \"titre\": \"exemple\",\n  \"auteur\": \"exemple\",\n  \"categorie\": \"exemple\",\n  \"anneePublication\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Lister les exemplaires d'un ouvrage et leur localisation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/ouvrages/:id/exemplaires",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ouvrages",
+                ":id",
+                "exemplaires"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ajouter un exemplaire (BIBLIOTHECAIRE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{library-service}}/api/v1/ouvrages/:id/exemplaires",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ouvrages",
+                ":id",
+                "exemplaires"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codeBarres\": \"exemple\",\n  \"etablissementCode\": \"exemple\",\n  \"rayon\": \"exemple\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Ouvrages les plus empruntés, pour le tableau de bord (F-30)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/statistiques/ouvrages-plus-empruntes",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "statistiques",
+                "ouvrages-plus-empruntes"
+              ],
+              "query": [
+                {
+                  "key": "debut",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "fin",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "etablissement",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limite",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Historique des prêts d'un ouvrage (BIBLIOTHECAIRE)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/ouvrages/:id/prets",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ouvrages",
+                ":id",
+                "prets"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Réservations d'un étudiant",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/etudiants/:etudiantId/reservations",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "etudiants",
+                ":etudiantId",
+                "reservations"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "etudiantId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Historique des prêts d'un étudiant",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/etudiants/:etudiantId/prets",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "etudiants",
+                ":etudiantId",
+                "prets"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "etudiantId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suspension, blocage et pénalités d'un étudiant (RM-04)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/etudiants/:etudiantId/compte",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "etudiants",
+                ":etudiantId",
+                "compte"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "etudiantId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Annuler une réservation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{library-service}}/api/v1/reservations/:id",
+              "host": [
+                "{{library-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservations",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "internship-service",
+      "item": [
+        {
+          "name": "Valider la demande (encadrant désigné)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/conventions/:id/validation",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conventions",
+                ":id",
+                "validation"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Enregistrer la signature de l'entreprise (SCOLARITE)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/conventions/:id/signature",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conventions",
+                ":id",
+                "signature"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signataire\": \"exemple\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Déclarer le stage interrompu (encadrant désigné ou SCOLARITE)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/conventions/:id/interruption",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conventions",
+                ":id",
+                "interruption"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"exemple\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Démarrer le stage (SCOLARITE)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/conventions/:id/demarrage",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conventions",
+                ":id",
+                "demarrage"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Toutes les conventions (SCOLARITE, RESPONSABLE_FILIERE)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/conventions",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conventions"
+              ],
+              "query": [
+                {
+                  "key": "statut",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Déposer une demande, traitée en asynchrone (ETUDIANT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/conventions",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conventions"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"etudiantId\": 1,\n  \"filiereCode\": \"exemple\",\n  \"entreprise\": \"exemple\",\n  \"sujet\": \"exemple\",\n  \"encadrantEmail\": \"prof@unicampus.ma\",\n  \"dateDebut\": \"2027-01-15\",\n  \"dateFin\": \"2027-01-15\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Saisir la note de l'entreprise ou de l'encadrant (encadrant désigné)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/conventions/:id/evaluations",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conventions",
+                ":id",
+                "evaluations"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"ENTREPRISE\",\n  \"note\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Conventions d'un étudiant",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/etudiants/:etudiantId/conventions",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "etudiants",
+                ":etudiantId",
+                "conventions"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "etudiantId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consulter une convention",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/conventions/:id",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conventions",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stages que j'encadre (ENSEIGNANT)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{internship-service}}/api/v1/conventions/encadrees",
+              "host": [
+                "{{internship-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conventions",
+                "encadrees"
+              ],
+              "query": [],
+              "variable": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "tuition-service",
+      "item": [
+        {
+          "name": "Lister les factures (COMPTABLE)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tuition-service}}/api/v1/factures",
+              "host": [
+                "{{tuition-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "factures"
+              ],
+              "query": [
+                {
+                  "key": "statut",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Facturer un étudiant (COMPTABLE). Normalement automatique à l'inscription.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{tuition-service}}/api/v1/factures",
+              "host": [
+                "{{tuition-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "factures"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"etudiantId\": 1,\n  \"cne\": \"exemple\",\n  \"filiereCode\": \"exemple\",\n  \"etablissementCode\": \"exemple\",\n  \"boursier\": false,\n  \"annee\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Payer. ETUDIANT : carte simulée seulement ; COMPTABLE : tous les modes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{tuition-service}}/api/v1/factures/:id/paiements",
+              "host": [
+                "{{tuition-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "factures",
+                ":id",
+                "paiements"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montant\": 1,\n  \"mode\": \"ESPECES\",\n  \"jetonCarte\": \"exemple\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Taux de recouvrement, pour le tableau de bord (F-30)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tuition-service}}/api/v1/statistiques/recouvrement",
+              "host": [
+                "{{tuition-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "statistiques",
+                "recouvrement"
+              ],
+              "query": [
+                {
+                  "key": "annee",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "filiere",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "etablissement",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "debut",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "fin",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Consulter une facture, son échéancier et ses paiements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tuition-service}}/api/v1/factures/:id",
+              "host": [
+                "{{tuition-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "factures",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Télécharger la facture en PDF",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tuition-service}}/api/v1/factures/:id/pdf",
+              "host": [
+                "{{tuition-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "factures",
+                ":id",
+                "pdf"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Échéances dépassées et non payées (COMPTABLE)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tuition-service}}/api/v1/factures/impayes",
+              "host": [
+                "{{tuition-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "factures",
+                "impayes"
+              ],
+              "query": [],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Factures d'un étudiant",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tuition-service}}/api/v1/etudiants/:etudiantId/factures",
+              "host": [
+                "{{tuition-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "etudiants",
+                ":etudiantId",
+                "factures"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "etudiantId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "notification-service",
+      "item": [
+        {
+          "name": "Marquer une de mes notifications comme lue",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{notification-service}}/api/v1/notifications/:id/lue",
+              "host": [
+                "{{notification-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                ":id",
+                "lue"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mes notifications, les plus récentes d'abord",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{notification-service}}/api/v1/notifications",
+              "host": [
+                "{{notification-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "lue",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Nombre de notifications non lues",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{notification-service}}/api/v1/notifications/non-lues",
+              "host": [
+                "{{notification-service}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "non-lues"
+              ],
+              "query": [],
+              "variable": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ministere-service (SOAP)",
+      "item": [
+        {
+          "name": "consulterBourse",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:b=\"http://ministere.ma/bourses\">\n  <soapenv:Body><b:consulterBourse><cne>R130000005</cne><annee>2026</annee></b:consulterBourse></soapenv:Body>\n</soapenv:Envelope>"
+            },
+            "url": {
+              "raw": "{{ministere-service}}/services/bourses",
+              "host": [
+                "{{ministere-service}}"
+              ],
+              "path": [
+                "services",
+                "bourses"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
