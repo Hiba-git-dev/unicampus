@@ -32,6 +32,33 @@ services:
       - artemisdata:/var/lib/artemis-instance
     networks: [backend]
 
+  discovery-service:
+    build:
+      context: ./microservices
+      dockerfile: discovery-service/Dockerfile
+    ports: ["127.0.0.1:8761:8761"]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [backend]
+
+  config-service:
+    build:
+      context: ./microservices
+      dockerfile: config-service/Dockerfile
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [backend]
+
 volumes:
   pgdata:
   artemisdata:
