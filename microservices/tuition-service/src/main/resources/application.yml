@@ -1,0 +1,45 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: tuition-service
+  config:
+    import: optional:configserver:http://config-service:8888
+  datasource:
+    url: jdbc:postgresql://postgres:5432/tuition
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+unicampus:
+  ministere:
+    url: http://ministere-service:8090/services/bourses
+  frais:
+    # VALEURS PROVISOIRES, à remplacer par le barème de l'enseignant (RM-03).
+    tarif-defaut: 40000
+    tarifs:
+      GI: 45000
+    pourcentages:
+      TOTALE: 100
+      PARTIELLE: 50
+      AUCUNE: 0
+    plafond-annuel: 30000
+    nombre-echeances: 3
+    mois-entre-echeances: 2
+resilience4j:
+  retry:
+    instances:
+      ministere:
+        max-attempts: 3
+        wait-duration: 300ms
+        ignore-exceptions: io.github.resilience4j.circuitbreaker.CallNotPermittedException
+  circuitbreaker:
+    instances:
+      ministere:
+        sliding-window-size: 6
+        minimum-number-of-calls: 6
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
