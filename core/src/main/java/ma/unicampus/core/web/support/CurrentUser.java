@@ -50,6 +50,13 @@ public final class CurrentUser {
         return roles;
     }
 
+    /** Une URL avec un identifiant ne peut pas remplacer le lien établi par Keycloak. */
+    public static boolean ciblePermise(HttpServletRequest request) {
+        if (!request.isUserInRole("ETUDIANT")) return true;
+        Object id = request.getAttribute("monEtudiantId");
+        return id instanceof Long && id.toString().equals(request.getParameter("etudiantId"));
+    }
+
     public static boolean hasAnyRole(HttpServletRequest request, String... roles) {
         for (String role : roles) {
             if (request.isUserInRole(role)) {

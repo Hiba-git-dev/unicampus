@@ -50,7 +50,7 @@ import java.util.function.Supplier;
 })
 public class InscriptionsServlet extends HttpServlet {
 
-    static final String[] READ_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"};
+    static final String[] READ_ROLES = {"ENSEIGNANT", "SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"};
     static final String[] WRITE_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"};
     private static final String WIZARD_ATTRIBUTE = "ma.unicampus.core.web.WIZARD";
     private static final String FLASH_ATTRIBUTE = "ma.unicampus.core.web.FLASH";
@@ -94,7 +94,7 @@ public class InscriptionsServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        if (!CurrentUser.hasAnyRole(request, READ_ROLES)) {
+        if (!CurrentUser.ciblePermise(request) || !CurrentUser.hasAnyRole(request, READ_ROLES)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
@@ -104,7 +104,7 @@ public class InscriptionsServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        if (!CurrentUser.hasAnyRole(request, WRITE_ROLES)) {
+        if (!CurrentUser.ciblePermise(request) || !CurrentUser.hasAnyRole(request, WRITE_ROLES)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }

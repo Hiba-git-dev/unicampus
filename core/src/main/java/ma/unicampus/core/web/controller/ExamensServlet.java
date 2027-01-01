@@ -84,7 +84,7 @@ public class ExamensServlet extends HttpServlet {
             throws ServletException, IOException {
         String path = request.getServletPath();
         if (path.startsWith("/notes")) {
-            if (!CurrentUser.hasAnyRole(request, NOTE_READ_ROLES)) {
+            if (!CurrentUser.ciblePermise(request) || !CurrentUser.hasAnyRole(request, NOTE_READ_ROLES)) {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN);
                 return;
             }

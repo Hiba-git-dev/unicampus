@@ -21,11 +21,15 @@
         </a>
         <nav class="main-nav" aria-label="Navigation">
             <a href="${pageContext.request.contextPath}/accueil"><fmt:message key="nav.home"/></a>
-            <c:if test="${pageContext.request.isUserInRole('ADMIN') or pageContext.request.isUserInRole('SCOLARITE') or pageContext.request.isUserInRole('RESPONSABLE_FILIERE') or pageContext.request.isUserInRole('ENSEIGNANT')}">
+            <c:if test="${pageContext.request.isUserInRole('SCOLARITE') or pageContext.request.isUserInRole('RESPONSABLE_FILIERE') or pageContext.request.isUserInRole('ENSEIGNANT')}">
                 <a href="${pageContext.request.contextPath}/etudiants"><fmt:message key="nav.students"/></a>
             </c:if>
-            <c:if test="${pageContext.request.isUserInRole('ETUDIANT') or pageContext.request.isUserInRole('SCOLARITE') or pageContext.request.isUserInRole('RESPONSABLE_FILIERE')}">
-                <span class="nav-soon"><fmt:message key="nav.enrollments"/></span>
+            <c:if test="${pageContext.request.isUserInRole('ETUDIANT') and not empty monEtudiantId}">
+                <a href="${pageContext.request.contextPath}/inscriptions?etudiantId=${monEtudiantId}"><fmt:message key="nav.enrollments"/></a>
+                <a href="${pageContext.request.contextPath}/notes?etudiantId=${monEtudiantId}"><fmt:message key="nav.myGrades"/></a>
+            </c:if>
+            <c:if test="${pageContext.request.isUserInRole('ADMIN')}">
+                <a href="http://localhost:8180/admin/unicampus/console/"><fmt:message key="nav.accounts"/></a>
             </c:if>
             <c:if test="${pageContext.request.userPrincipal != null}">
                 <a href="${pageContext.request.contextPath}/catalogue"><fmt:message key="nav.catalogue"/></a>

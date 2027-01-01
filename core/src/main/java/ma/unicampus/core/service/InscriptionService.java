@@ -216,11 +216,17 @@ public class InscriptionService {
         return new ResultatExpirations(liberees, expirees, propositions);
     }
 
+    @jakarta.inject.Inject private ma.unicampus.core.security.Identite identite;
+    @jakarta.inject.Inject private ma.unicampus.core.security.Acces acces;
+
+    @RolesAllowed({"ENSEIGNANT", "RESPONSABLE_FILIERE", "ETUDIANT", "SCOLARITE"})
     public List<InscriptionResponse> listerParEtudiant(Long etudiantId) {
         return entityManager.createNamedQuery(InscriptionPedagogique.FIND_BY_ETUDIANT, InscriptionPedagogique.class)
                 .setParameter("etudiantId", etudiantId)
                 .getResultList()
                 .stream()
+                .filter(i -> !identite.est("ENSEIGNANT") || (i.getStatut() == StatutInscription.VALIDEE
+                        && acces.module(i.getModule().getId())))
                 .map(this::versResponse)
                 .toList();
     }

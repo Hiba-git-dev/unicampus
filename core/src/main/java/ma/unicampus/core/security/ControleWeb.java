@@ -26,6 +26,7 @@ public class ControleWeb implements Filter {
         var res = (HttpServletResponse) response;
         var route = req.getRequestURI().substring(req.getContextPath().length());
         try {
+            if (identite.est("ETUDIANT")) req.setAttribute("monEtudiantId", identite.etudiant());
             if (identite.est("SERVICE")) {
                 Refus.exiger("GET".equals(req.getMethod()) && route.matches("/api/v1/etudiants/[0-9]+"));
             }
