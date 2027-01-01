@@ -24,6 +24,7 @@
         <module>library-service</module>
         <module>notification-service</module>
         <module>ministere-service</module>
+        <module>tuition-service</module>
     </modules>
 
     <properties>
