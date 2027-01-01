@@ -11,3 +11,12 @@ management:
     web:
       exposure:
         include: health
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Émetteur vu par le navigateur ; clés publiques lues par le réseau Docker.
+          issuer-uri: http://localhost:8180/realms/unicampus
+          jwk-set-uri: http://keycloak:8080/realms/unicampus/protocol/openid-connect/certs
+          audiences: unicampus-api
