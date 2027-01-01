@@ -1,0 +1,13 @@
+# Partagé par tous les microservices. Aucun secret ici (S-16) :
+# les mots de passe viennent des variables d'environnement.
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka/
+  instance:
+    prefer-ip-address: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
