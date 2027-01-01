@@ -1,13 +1,14 @@
 package ma.unicampus.library;
 
+import ma.unicampus.commun.erreurs.ConflitException;
+import ma.unicampus.commun.erreurs.IntrouvableException;
 import ma.unicampus.library.api.dto.ExemplaireRequest;
 import ma.unicampus.library.api.dto.OuvrageRequest;
 import ma.unicampus.library.domain.Ouvrage;
 import ma.unicampus.library.repository.ExemplaireRepository;
 import ma.unicampus.library.repository.OuvrageRepository;
 import ma.unicampus.library.service.CatalogueService;
-import ma.unicampus.library.service.ConflitException;
-import ma.unicampus.library.service.IntrouvableException;
+import ma.unicampus.library.service.ReservationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -33,6 +34,8 @@ class CatalogueServiceTest {
     private OuvrageRepository ouvrages;
     @Mock
     private ExemplaireRepository exemplaires;
+    @Mock
+    private ReservationService reservations;
     @InjectMocks
     private CatalogueService service;
 
@@ -46,7 +49,7 @@ class CatalogueServiceTest {
 
     @Test
     void refuseUnExemplairePourUnOuvrageInconnu() {
-        when(ouvrages.findById(99L)).thenReturn(Optional.empty());
+        when(ouvrages.verrouiller(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.ajouterExemplaire(99L, new ExemplaireRequest("CB-1", "ENSAM", "A1")))
                 .isInstanceOf(IntrouvableException.class);
