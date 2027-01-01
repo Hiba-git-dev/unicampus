@@ -1,5 +1,9 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.interceptor.Interceptors;
+import ma.unicampus.core.security.Audit;
+
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
@@ -21,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 
 @Stateless
+@RolesAllowed({"RESPONSABLE_FILIERE"})
+@Interceptors(Audit.class)
 public class DeliberationService {
 
     public static final double NOTE_VALIDATION = 10.0;
@@ -33,6 +39,15 @@ public class DeliberationService {
     private EvenementMetierPublisher eventPublisher;
 
     public DeliberationResponse deliberer(Long etudiantId, Long semestreId) {
+        return calculer(etudiantId, semestreId, true);
+    }
+
+    @RolesAllowed({"ETUDIANT", "SCOLARITE", "RESPONSABLE_FILIERE"})
+    public DeliberationResponse consulter(Long etudiantId, Long semestreId) {
+        return calculer(etudiantId, semestreId, false);
+    }
+
+    private DeliberationResponse calculer(Long etudiantId, Long semestreId, boolean publier) {
         Etudiant etudiant = entityManager.find(Etudiant.class, etudiantId);
         if (etudiant == null) {
             throw new MetierException(MetierException.ErrorCode.NOT_FOUND, "L’étudiant demandé n’existe pas.");
@@ -118,6 +133,17 @@ public class DeliberationService {
                 })
                 .toList();
 
+        if (!publier) {
+            if (notes.stream().anyMatch(n -> !n.isValidee())) throw new ma.unicampus.core.security.Refus();
+            Deliberation resultat = entityManager.createQuery("""
+                    select d from Deliberation d where d.etudiant.id = :etudiant and d.semestre.id = :semestre
+                    order by d.dateDeliberation desc
+                    """, Deliberation.class).setParameter("etudiant", etudiantId).setParameter("semestre", semestreId)
+                    .setMaxResults(1).getResultStream().findFirst()
+                    .orElseThrow(() -> new MetierException(MetierException.ErrorCode.NOT_FOUND, "Relevé non publié."));
+            return new DeliberationResponse(resultat.getId(), etudiantId, semestreId, semestre.getCode(),
+                    resultat.getMoyenneGenerale(), resultat.getDecision(), detailsAjustes, resultat.getDateDeliberation());
+        }
         notes.forEach(n -> n.setValidee(true));
 
         Instant maintenant = Instant.now();

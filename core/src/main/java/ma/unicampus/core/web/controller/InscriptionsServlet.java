@@ -50,8 +50,8 @@ import java.util.function.Supplier;
 })
 public class InscriptionsServlet extends HttpServlet {
 
-    static final String[] READ_ROLES = {"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE", "ENSEIGNANT"};
-    static final String[] WRITE_ROLES = {"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE"};
+    static final String[] READ_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"};
+    static final String[] WRITE_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"};
     private static final String WIZARD_ATTRIBUTE = "ma.unicampus.core.web.WIZARD";
     private static final String FLASH_ATTRIBUTE = "ma.unicampus.core.web.FLASH";
 

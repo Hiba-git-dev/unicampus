@@ -5,5 +5,8 @@
              version="3.0">
     <persistence-unit name="corePU" transaction-type="JTA">
         <jta-data-source>java:jboss/datasources/UniCampusDS</jta-data-source>
+        <properties>
+            <property name="hibernate.hbm2ddl.auto" value="update"/>
+        </properties>
     </persistence-unit>
 </persistence>

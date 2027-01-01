@@ -1,5 +1,7 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -18,11 +20,13 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 
 @Stateless
+@RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE", "ENSEIGNANT", "ETUDIANT"})
 public class PlanningService {
 
     @PersistenceContext(unitName = "corePU")
     private EntityManager entityManager;
 
+    @RolesAllowed({"RESPONSABLE_FILIERE", "SCOLARITE"})
     public SeanceResponse planifierSeance(SeanceRequest request) {
         if (!request.dateFin().isAfter(request.dateDebut())) {
             throw new MetierException(

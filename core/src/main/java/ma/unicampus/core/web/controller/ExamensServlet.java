@@ -27,11 +27,7 @@ import java.util.List;
 /**
  * Examens, notes, délibération et documents PDF (F-11 à F-14).
  *
- * <p>Examens : lecture authentifiée, planification ADMIN, SCOLARITE,
- * RESPONSABLE_FILIERE. Notes : lecture ADMIN, SCOLARITE,
- * RESPONSABLE_FILIERE, ENSEIGNANT ; saisie ENSEIGNANT, RESPONSABLE_FILIERE,
- * ADMIN ; délibération RESPONSABLE_FILIERE, ADMIN. Contrôles côté serveur
- * (S-06). L'accès de l'étudiant à ses notes attend Keycloak (E4, S-07).
+ * <p>Seul un enseignant habilité saisit les notes. La consultation ne publie rien.
  */
 @WebServlet(name = "examens", urlPatterns = {
         "/examens",
@@ -44,10 +40,10 @@ import java.util.List;
 })
 public class ExamensServlet extends HttpServlet {
 
-    static final String[] EXAM_WRITE_ROLES = {"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE"};
-    static final String[] NOTE_READ_ROLES = {"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE", "ENSEIGNANT"};
-    static final String[] NOTE_WRITE_ROLES = {"ADMIN", "RESPONSABLE_FILIERE", "ENSEIGNANT"};
-    static final String[] DELIBERATION_ROLES = {"ADMIN", "RESPONSABLE_FILIERE"};
+    static final String[] EXAM_WRITE_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE"};
+    static final String[] NOTE_READ_ROLES = {"ETUDIANT", "SCOLARITE", "RESPONSABLE_FILIERE", "ENSEIGNANT"};
+    static final String[] NOTE_WRITE_ROLES = {"ENSEIGNANT"};
+    static final String[] DELIBERATION_ROLES = {"RESPONSABLE_FILIERE"};
     private static final String FLASH_ATTRIBUTE = "ma.unicampus.core.web.FLASH";
     private static final String DELIBERATION_ATTRIBUTE = "ma.unicampus.core.web.DELIBERATION";
 
@@ -205,7 +201,7 @@ public class ExamensServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         Object deliberation = session == null ? null : session.getAttribute(DELIBERATION_ATTRIBUTE);
         request.setAttribute("semestreId", semestreId);
-        request.setAttribute("notes", semestreId == null
+        request.setAttribute("notes", semestreId == null || request.isUserInRole("SCOLARITE")
                 ? List.of() : noteService.listerParEtudiantEtSemestre(etudiantId, semestreId));
         request.setAttribute("deliberation", deliberation);
         request.setAttribute("sessions", SessionExamen.values());
@@ -233,7 +229,7 @@ public class ExamensServlet extends HttpServlet {
                     return;
                 }
                 ExamenDtos.DeliberationResponse deliberation =
-                        deliberationService.deliberer(etudiantId, semestreId);
+                        deliberationService.consulter(etudiantId, semestreId);
                 pdf = documentPdfService.genererReleveNotes(etudiantId, deliberation);
                 nom = "releve-notes-" + etudiantId + ".pdf";
             } else {

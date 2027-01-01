@@ -1,4 +1,0 @@
-CREATE DATABASE core;
-CREATE DATABASE library;
-CREATE DATABASE internship;
-CREATE DATABASE tuition;

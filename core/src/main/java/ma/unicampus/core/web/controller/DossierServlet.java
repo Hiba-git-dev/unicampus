@@ -56,8 +56,8 @@ import java.util.List;
 @MultipartConfig(maxFileSize = 10L * 1024L * 1024L, maxRequestSize = 11L * 1024L * 1024L)
 public class DossierServlet extends HttpServlet {
 
-    static final String[] READ_ROLES = {"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE"};
-    static final String[] WRITE_ROLES = {"ADMIN", "SCOLARITE"};
+    static final String[] READ_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE"};
+    static final String[] WRITE_ROLES = {"SCOLARITE"};
     private static final String FLASH_ATTRIBUTE = "ma.unicampus.core.web.FLASH";
 
     @EJB

@@ -38,7 +38,7 @@ public class DocumentPdfResource {
     @Operation(summary = "Télécharger le relevé de notes d’un semestre en PDF")
     public Response telechargerReleve(@PathParam("etudiantId") Long etudiantId,
                                       @PathParam("semestreId") Long semestreId) {
-        DeliberationResponse delib = deliberationService.deliberer(etudiantId, semestreId);
+        DeliberationResponse delib = deliberationService.consulter(etudiantId, semestreId);
         byte[] pdf = documentPdfService.genererReleveNotes(etudiantId, delib);
         return Response.ok(pdf, "application/pdf")
                 .header("Content-Disposition", "attachment; filename=\"releve-" + etudiantId + "-S" + semestreId + ".pdf\"")

@@ -19,7 +19,7 @@ import java.time.LocalDate;
 @NamedQuery(
         name = DelegationNote.COUNT_ACTIVE,
         query = "SELECT COUNT(d) FROM DelegationNote d WHERE d.module.id = :moduleId "
-                + "AND d.delegue.id = :delegueId AND :dateJour BETWEEN d.dateDebut AND d.dateFin"
+                + "AND d.delegant = d.module.responsable AND d.delegue.id = :delegueId AND :dateJour BETWEEN d.dateDebut AND d.dateFin"
 )
 public class DelegationNote {
 

@@ -1,5 +1,9 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.interceptor.Interceptors;
+import ma.unicampus.core.security.Audit;
+
 import jakarta.ejb.ApplicationException;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
@@ -24,7 +28,12 @@ import java.util.List;
 import java.util.Locale;
 
 @Stateless
+@RolesAllowed({"SCOLARITE"})
+@Interceptors(Audit.class)
 public class EtudiantService {
+
+    @jakarta.inject.Inject
+    private ma.unicampus.core.security.Identite identite;
 
     @PersistenceContext(unitName = "corePU")
     private EntityManager entityManager;
@@ -76,10 +85,12 @@ public class EtudiantService {
         return versResponse(etudiant);
     }
 
+    @RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT", "ENSEIGNANT", "SERVICE"})
     public EtudiantResponse trouverParId(Long id) {
         return versResponse(trouverEtudiant(id));
     }
 
+    @RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ENSEIGNANT"})
     public PageResponse<EtudiantResponse> rechercher(EtudiantSearchCriteria criteria) {
         EtudiantSearchCriteria effectifs = criteria != null ? criteria : new EtudiantSearchCriteria();
         int page = Math.max(0, effectifs.getPage());
@@ -122,6 +133,24 @@ public class EtudiantService {
                                                 Root<Etudiant> root,
                                                 EtudiantSearchCriteria criteria) {
         List<Predicate> predicats = new ArrayList<>();
+        if (identite != null && identite.est("RESPONSABLE_FILIERE")) {
+            predicats.add(cb.equal(root.get("filiere").get("id"), identite.filiere()));
+        }
+        if (identite != null && identite.est("ENSEIGNANT")) {
+            var inscriptions = query.subquery(Long.class);
+            var i = inscriptions.from(ma.unicampus.core.domain.InscriptionPedagogique.class);
+            var delegations = inscriptions.subquery(Long.class);
+            var d = delegations.from(ma.unicampus.core.domain.DelegationNote.class);
+            var responsable = i.get("module").get("responsable");
+            delegations.select(d.get("id")).where(cb.equal(d.get("module"), i.get("module")),
+                    cb.equal(d.get("delegant"), responsable),
+                    cb.equal(d.get("delegue").get("id"), identite.enseignant()),
+                    cb.between(cb.literal(java.time.LocalDate.now()), d.get("dateDebut"), d.get("dateFin")));
+            inscriptions.select(i.get("id")).where(cb.equal(i.get("etudiant"), root),
+                    cb.equal(i.get("statut"), ma.unicampus.core.domain.StatutInscription.VALIDEE),
+                    cb.or(cb.equal(responsable.get("id"), identite.enseignant()), cb.exists(delegations)));
+            predicats.add(cb.exists(inscriptions));
+        }
 
         if (criteria.getNom() != null && !criteria.getNom().isBlank()) {
             String motif = "%" + criteria.getNom().trim().toLowerCase(Locale.ROOT) + "%";
@@ -253,6 +282,10 @@ public class EtudiantService {
         response.setId(etudiant.getId());
         response.setNom(etudiant.getNom());
         response.setPrenom(etudiant.getPrenom());
+        if (identite != null && (identite.est("ENSEIGNANT") || identite.est("SERVICE"))) {
+            response.setEmail(etudiant.getEmail());
+            return response;
+        }
         response.setDateNaissance(etudiant.getDateNaissance());
         response.setCin(etudiant.getCin());
         response.setEmail(etudiant.getEmail());

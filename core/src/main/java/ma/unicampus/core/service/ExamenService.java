@@ -1,5 +1,7 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
@@ -14,6 +16,7 @@ import ma.unicampus.core.domain.Salle;
 import java.util.List;
 
 @Stateless
+@RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE", "ENSEIGNANT", "ETUDIANT"})
 public class ExamenService {
 
     @PersistenceContext(unitName = "corePU")
@@ -22,6 +25,7 @@ public class ExamenService {
     @EJB
     private EvenementMetierPublisher eventPublisher;
 
+    @RolesAllowed({"RESPONSABLE_FILIERE", "SCOLARITE"})
     public ExamenResponse planifier(ExamenRequest request) {
         if (!request.dateFin().isAfter(request.dateDebut())) {
             throw new MetierException(

@@ -1,5 +1,9 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.interceptor.Interceptors;
+import ma.unicampus.core.security.Audit;
+
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -19,6 +23,8 @@ import ma.unicampus.core.domain.Sanction;
 import java.util.List;
 
 @Stateless
+@RolesAllowed({"SCOLARITE"})
+@Interceptors(Audit.class)
 public class DossierAcademiqueService {
 
     @PersistenceContext(unitName = "corePU")
@@ -44,6 +50,7 @@ public class DossierAcademiqueService {
         return versResponse(dossier);
     }
 
+    @RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
     public DossierAcademiqueResponse trouverParEtudiantId(Long etudiantId) {
         return versResponse(exigerDossier(etudiantId));
     }
@@ -63,6 +70,7 @@ public class DossierAcademiqueService {
         return versDiplomeResponse(diplome);
     }
 
+    @RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
     public List<DiplomeAnterieurResponse> listerDiplomes(Long etudiantId) {
         DossierAcademique dossier = exigerDossier(etudiantId);
         return entityManager.createNamedQuery(DiplomeAnterieur.FIND_BY_DOSSIER_ID, DiplomeAnterieur.class)
@@ -105,6 +113,7 @@ public class DossierAcademiqueService {
         return versSanctionResponse(sanction);
     }
 
+    @RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
     public List<SanctionResponse> listerSanctions(Long etudiantId) {
         DossierAcademique dossier = exigerDossier(etudiantId);
         return entityManager.createNamedQuery(Sanction.FIND_BY_DOSSIER_ID, Sanction.class)

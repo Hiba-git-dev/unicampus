@@ -29,11 +29,20 @@ public class DashboardService {
                               long absences, long absencesJustifiees) {
     }
 
+    @jakarta.inject.Inject
+    private ma.unicampus.core.security.Identite identite;
+
     @PersistenceContext(unitName = "corePU")
     private EntityManager entityManager;
 
+    @jakarta.annotation.security.RolesAllowed({"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE", "BIBLIOTHECAIRE", "COMPTABLE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public Indicateurs indicateurs(Filtres filtres) {
-        return new Indicateurs(tauxParModule(filtres), occupationSalles(filtres),
+        if (identite.est("RESPONSABLE_FILIERE")) {
+            filtres = new Filtres(filtres.etablissementId(), identite.filiere(), filtres.semestreId(),
+                    filtres.debut(), filtres.fin());
+        }
+        return new Indicateurs(identite.est("RESPONSABLE_FILIERE") ? tauxParModule(filtres) : List.of(), occupationSalles(filtres),
                 compterAbsences(filtres, null), compterAbsences(filtres, true));
     }
 

@@ -1,5 +1,9 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.interceptor.Interceptors;
+import ma.unicampus.core.security.Audit;
+
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -16,6 +20,8 @@ import java.util.List;
 import java.util.UUID;
 
 @Stateless
+@RolesAllowed({"SCOLARITE", "ETUDIANT"})
+@Interceptors(Audit.class)
 public class PieceJustificativeService {
 
     public static final long TAILLE_MAX_OCTETS = 10L * 1024L * 1024L;
@@ -81,6 +87,7 @@ public class PieceJustificativeService {
         return versResponse(piece);
     }
 
+    @RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
     public List<PieceJustificativeResponse> lister(Long etudiantId) {
         DossierAcademique dossier = exigerDossier(etudiantId);
         return entityManager.createNamedQuery(PieceJustificative.FIND_BY_DOSSIER_ID, PieceJustificative.class)
@@ -91,6 +98,7 @@ public class PieceJustificativeService {
                 .toList();
     }
 
+    @RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
     public ContenuPiece telecharger(Long etudiantId, Long pieceId) {
         PieceJustificative piece = exigerPiece(etudiantId, pieceId);
         Path fichier = resoudreCheminSecurise(piece.getCheminRelatif());
