@@ -1,0 +1,21 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: internship-service
+  config:
+    import: optional:configserver:http://config-service:8888
+  datasource:
+    url: jdbc:postgresql://postgres:5432/internship
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+unicampus:
+  stages:
+    # À compléter par filière, tant que le cœur ne connaît pas ses responsables.
+    responsable-defaut: responsable.filiere@unicampus.ma
+    responsables:
+      GI: responsable.gi@unicampus.ma
