@@ -32,9 +32,173 @@ services:
       - artemisdata:/var/lib/artemis-instance
     networks: [backend]
 
+  discovery-service:
+    build:
+      context: ./microservices
+      dockerfile: discovery-service/Dockerfile
+    ports: ["127.0.0.1:8761:8761"]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [backend]
+
+  config-service:
+    build:
+      context: ./microservices
+      dockerfile: config-service/Dockerfile
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [backend]
+
+  library-service:
+    build:
+      context: ./microservices
+      dockerfile: library-service/Dockerfile
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Dans Docker, refuser de démarrer sans la configuration partagée.
+      SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+    ports: ["127.0.0.1:8081:8081"]
+    mem_limit: 512m
+    depends_on:
+      postgres: { condition: service_healthy }
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      artemis: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [backend, data]
+
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    mem_limit: 512m
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks: [data]
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports: ["127.0.0.1:8025:8025"]
+    mem_limit: 64m
+    networks: [backend]
+
+  notification-service:
+    build:
+      context: ./microservices
+      dockerfile: notification-service/Dockerfile
+    environment:
+      MONGO_USER: ${MONGO_USER}
+      MONGO_PASSWORD: ${MONGO_PASSWORD}
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+      SERVICE_CLIENT_SECRET: ${SERVICE_CLIENT_SECRET}
+      SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
+    ports: ["127.0.0.1:8084:8084"]
+    mem_limit: 512m
+    depends_on:
+      mongo: { condition: service_healthy }
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      artemis: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [backend, data]
+
+  ministere-service:
+    build:
+      context: ./microservices
+      dockerfile: ministere-service/Dockerfile
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8090/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [backend]
+
+  tuition-service:
+    build:
+      context: ./microservices
+      dockerfile: tuition-service/Dockerfile
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+    ports: ["127.0.0.1:8083:8083"]
+    mem_limit: 768m
+    depends_on:
+      postgres: { condition: service_healthy }
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      artemis: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [backend, data]
+
+  internship-service:
+    build:
+      context: ./microservices
+      dockerfile: internship-service/Dockerfile
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+    ports: ["127.0.0.1:8082:8082"]
+    mem_limit: 512m
+    depends_on:
+      postgres: { condition: service_healthy }
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      artemis: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [backend, data]
+
 volumes:
   pgdata:
   artemisdata:
+  mongodata:
 
 networks:
   frontend:

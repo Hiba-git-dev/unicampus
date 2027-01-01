@@ -1,0 +1,19 @@
+server:
+  port: 8761
+spring:
+  application:
+    name: discovery-service
+eureka:
+  client:
+    # L'annuaire ne s'inscrit pas chez lui-même.
+    register-with-eureka: false
+    fetch-registry: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+logging:
+  structured:
+    format:
+      console: ecs

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+    <persistence-unit name="testPU" transaction-type="RESOURCE_LOCAL">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+        <class>ma.unicampus.core.domain.Personne</class>
+        <class>ma.unicampus.core.domain.Etudiant</class>
+        <class>ma.unicampus.core.domain.Enseignant</class>
+        <class>ma.unicampus.core.domain.Etablissement</class>
+        <class>ma.unicampus.core.domain.Filiere</class>
+        <class>ma.unicampus.core.domain.DossierAcademique</class>
+        <class>ma.unicampus.core.domain.DiplomeAnterieur</class>
+        <class>ma.unicampus.core.domain.Sanction</class>
+        <class>ma.unicampus.core.domain.EvenementHistorique</class>
+        <class>ma.unicampus.core.domain.PieceJustificative</class>
+        <class>ma.unicampus.core.domain.Semestre</class>
+        <class>ma.unicampus.core.domain.Module</class>
+        <class>ma.unicampus.core.domain.Groupe</class>
+        <class>ma.unicampus.core.domain.Salle</class>
+        <class>ma.unicampus.core.domain.Seance</class>
+        <class>ma.unicampus.core.domain.Absence</class>
+        <class>ma.unicampus.core.domain.InscriptionPedagogique</class>
+        <class>ma.unicampus.core.domain.EntreeListeAttente</class>
+        <class>ma.unicampus.core.domain.Examen</class>
+        <class>ma.unicampus.core.domain.Note</class>
+        <class>ma.unicampus.core.domain.Deliberation</class>
+        <class>ma.unicampus.core.domain.DelegationNote</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <properties>
+            <property name="hibernate.hbm2ddl.auto" value="create-drop"/>
+            <property name="hibernate.show_sql" value="false"/>
+        </properties>
+    </persistence-unit>
+</persistence>
