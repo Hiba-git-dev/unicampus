@@ -57,6 +57,10 @@ public class Exemplaire {
         this.rayon = rayon;
     }
 
+    public void changerStatut(StatutExemplaire statut) {
+        this.statut = statut;
+    }
+
     public Long getId() {
         return id;
     }

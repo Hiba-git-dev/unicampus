@@ -1,6 +1,6 @@
 package ma.unicampus.library.domain;
 
-/** EMPRUNTE et RESERVE seront utilisés par les prêts et réservations (F-16). */
+/** RESERVE : mis de côté pour un étudiant précis (RM-04). */
 public enum StatutExemplaire {
     DISPONIBLE,
     EMPRUNTE,
