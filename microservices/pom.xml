@@ -56,11 +56,15 @@
         </dependencies>
     </dependencyManagement>
 
-    <!-- Communs à tous les services : points de santé (D-12) et tests. -->
+    <!-- Communs à tous les services : santé et métriques (D-12), tests. -->
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -10,7 +10,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   health:
     # Un broker ou un serveur mail arrêté ne rend pas le service inutilisable :
     # les envois attendent et repartent ensuite.
@@ -35,3 +35,8 @@ spring:
 unicampus:
   coeur:
     url: http://core:8080/core
+# D-14 : logs JSON, avec l'identifiant de corrélation ajouté par CorrelationFilter.
+logging:
+  structured:
+    format:
+      console: ecs
