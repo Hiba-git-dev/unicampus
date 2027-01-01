@@ -1,7 +1,5 @@
-package ma.unicampus.library.api;
+package ma.unicampus.commun.erreurs;
 
-import ma.unicampus.library.service.ConflitException;
-import ma.unicampus.library.service.IntrouvableException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;

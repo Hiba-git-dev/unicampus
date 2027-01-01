@@ -1,4 +1,4 @@
-package ma.unicampus.library.api.dto;
+package ma.unicampus.commun;
 
 import org.springframework.data.domain.Page;
 

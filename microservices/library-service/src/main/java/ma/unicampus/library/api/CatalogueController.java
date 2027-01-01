@@ -10,7 +10,7 @@ import ma.unicampus.library.api.dto.ExemplaireResponse;
 import ma.unicampus.library.api.dto.LocalisationRequest;
 import ma.unicampus.library.api.dto.OuvrageRequest;
 import ma.unicampus.library.api.dto.OuvrageResponse;
-import ma.unicampus.library.api.dto.PageResponse;
+import ma.unicampus.commun.PageResponse;
 import ma.unicampus.library.service.CatalogueService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;

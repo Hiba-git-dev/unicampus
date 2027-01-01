@@ -1,4 +1,4 @@
-package ma.unicampus.library.service;
+package ma.unicampus.commun.erreurs;
 
 /** Traduite en HTTP 409. */
 public class ConflitException extends RuntimeException {
