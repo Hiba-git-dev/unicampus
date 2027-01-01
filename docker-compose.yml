@@ -68,12 +68,15 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       # Dans Docker, refuser de démarrer sans la configuration partagée.
       SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
     ports: ["127.0.0.1:8081:8081"]
     mem_limit: 512m
     depends_on:
       postgres: { condition: service_healthy }
       config-service: { condition: service_healthy }
       discovery-service: { condition: service_healthy }
+      artemis: { condition: service_started }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/actuator/health"]
       interval: 10s
