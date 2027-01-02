@@ -1,6 +1,7 @@
 package ma.unicampus.core.service;
 
 import jakarta.ejb.ApplicationException;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -19,6 +20,7 @@ import ma.unicampus.core.domain.Etudiant;
 import ma.unicampus.core.domain.Filiere;
 import ma.unicampus.core.domain.Personne;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +30,9 @@ public class EtudiantService {
 
     @PersistenceContext(unitName = "corePU")
     private EntityManager entityManager;
+
+    @EJB
+    private EvenementMetierPublisher eventPublisher;
 
     public EtudiantResponse creer(EtudiantRequest request) {
         verifierUnicite(request, null);
@@ -47,7 +52,27 @@ public class EtudiantService {
 
         entityManager.persist(etudiant);
         entityManager.flush();
+
+        if (eventPublisher != null) {
+            String etablissementCode = filiere.getEtablissement() != null
+                    ? filiere.getEtablissement().getCode()
+                    : "UNICAMPUS";
+            eventPublisher.publier(
+                    "ETUDIANT_INSCRIT",
+                    "{\"etudiantId\":" + etudiant.getId()
+                            + ",\"cne\":\"" + echapperJson(etudiant.getCne())
+                            + "\",\"filiereCode\":\"" + echapperJson(filiere.getCode())
+                            + "\",\"etablissementCode\":\"" + echapperJson(etablissementCode)
+                            + "\",\"boursier\":" + etudiant.isBoursier()
+                            + ",\"annee\":" + LocalDate.now().getYear() + "}"
+            );
+        }
+
         return versResponse(etudiant);
+    }
+
+    private String echapperJson(String valeur) {
+        return valeur == null ? "" : valeur.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     public EtudiantResponse modifier(Long id, EtudiantRequest request) {

@@ -39,6 +39,9 @@ class EtudiantServiceTest {
     @Mock(mockMaker = MockMakers.SUBCLASS)
     private TypedQuery<Long> countQuery;
 
+    @Mock(mockMaker = MockMakers.SUBCLASS)
+    private EvenementMetierPublisher eventPublisher;
+
     @InjectMocks
     private EtudiantService service;
 
@@ -74,6 +77,7 @@ class EtudiantServiceTest {
         assertFalse(response.isArchive());
         verify(entityManager).persist(any(Etudiant.class));
         verify(entityManager).flush();
+        verify(eventPublisher).publier(eq("ETUDIANT_INSCRIT"), org.mockito.ArgumentMatchers.contains("\"cne\":\"CNE123\""));
     }
 
     @Test

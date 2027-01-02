@@ -48,6 +48,9 @@ class RappelSchedulerTest {
         verify(inscriptionService).traiterExpirations(any(Instant.class));
 
         Filiere filiere = new Filiere("INFO", "Informatique");
+        filiere.setResponsable(new ma.unicampus.core.domain.Enseignant(
+                "Resp", "Filiere", LocalDate.of(1980, 1, 1),
+                "CIN-R", "resp.info@example.com", "06", "Info", "PES"));
         Semestre s = new Semestre("S1-2026", 1, "2026-2027",
                 LocalDate.now(), LocalDate.now().plusMonths(4),
                 LocalDate.now().plusDays(2), filiere);
@@ -59,5 +62,6 @@ class RappelSchedulerTest {
 
         scheduler.executerRappelsInscription();
         verify(eventPublisher).publier(eq("RAPPEL_INSCRIPTION"), contains("S1-2026"));
+        verify(eventPublisher).publier(eq("RAPPEL_INSCRIPTION"), contains("\"destinataire\":\"resp.info@example.com\""));
     }
 }

@@ -32,6 +32,10 @@ public class Filiere {
     @JoinColumn(name = "etablissement_id")
     private Etablissement etablissement;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "responsable_id")
+    private Enseignant responsable;
+
     protected Filiere() {
     }
 
@@ -76,5 +80,13 @@ public class Filiere {
 
     public void setEtablissement(Etablissement etablissement) {
         this.etablissement = etablissement;
+    }
+
+    public Enseignant getResponsable() {
+        return responsable;
+    }
+
+    public void setResponsable(Enseignant responsable) {
+        this.responsable = responsable;
     }
 }

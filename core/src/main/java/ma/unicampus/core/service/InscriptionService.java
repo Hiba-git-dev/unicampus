@@ -84,11 +84,15 @@ public class InscriptionService {
 
         if (request.forceeParResponsable() && eventPublisher != null) {
             Long responsableId = module.getResponsable() != null ? module.getResponsable().getId() : null;
+            String destinataire = module.getResponsable() != null && module.getResponsable().getEmail() != null
+                    ? ",\"destinataire\":\"" + echapperJson(module.getResponsable().getEmail()) + "\""
+                    : "";
             eventPublisher.publier(
                     "PREREQUIS_FORCE",
                     "{\"etudiantId\":" + etudiant.getId()
                             + ",\"moduleId\":" + module.getId()
                             + ",\"enseignantId\":" + responsableId
+                            + destinataire
                             + ",\"justification\":\"" + echapperJson(request.justificationForcage().trim()) + "\"}"
             );
         }

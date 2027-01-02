@@ -67,12 +67,16 @@ public class ExamenService {
         entityManager.flush();
 
         if (eventPublisher != null) {
+            String destinataire = surveillant.getEmail() != null
+                    ? ",\"destinataire\":\"" + surveillant.getEmail().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                    : "";
             eventPublisher.publier(
                     "EXAMEN_PLANIFIE",
                     "{\"examenId\":" + examen.getId()
                             + ",\"moduleId\":" + module.getId()
                             + ",\"session\":\"" + request.session()
-                            + "\",\"dateDebut\":\"" + request.dateDebut() + "\"}"
+                            + "\",\"dateDebut\":\"" + request.dateDebut() + "\""
+                            + destinataire + "}"
             );
         }
 

@@ -48,11 +48,19 @@ public class RappelScheduler {
                 .getResultList();
 
         for (Semestre semestre : semestres) {
+            String destinataire = semestre.getFiliere() != null
+                    && semestre.getFiliere().getResponsable() != null
+                    && semestre.getFiliere().getResponsable().getEmail() != null
+                    ? ",\"destinataire\":\""
+                        + semestre.getFiliere().getResponsable().getEmail().replace("\\", "\\\\").replace("\"", "\\\"")
+                        + "\""
+                    : "";
             envoyerRappelAsynchrone(
                     "RAPPEL_INSCRIPTION",
                     "{\"semestreId\":" + semestre.getId()
                             + ",\"code\":\"" + semestre.getCode()
-                            + "\",\"echeance\":\"" + semestre.getDateEcheanceInscription() + "\"}"
+                            + "\",\"echeance\":\"" + semestre.getDateEcheanceInscription() + "\""
+                            + destinataire + "}"
             );
         }
     }

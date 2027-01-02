@@ -111,6 +111,7 @@ class RM02Test {
         assertTrue(res.forceeParResponsable());
         assertEquals(justification, res.justificationForcage());
         verify(eventPublisher).publier(eq("PREREQUIS_FORCE"), contains("\"enseignantId\":77"));
+        verify(eventPublisher).publier(eq("PREREQUIS_FORCE"), contains("\"destinataire\":\"prof@example.com\""));
     }
 
     @Test
