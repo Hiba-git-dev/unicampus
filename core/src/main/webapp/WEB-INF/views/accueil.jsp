@@ -11,12 +11,12 @@
             <c:when test="${authenticated}">
                 <p class="user-line">
                     <fmt:message key="user.connectedAs">
-                        <fmt:param value="${username}"/>
+                        <fmt:param value="${fn:escapeXml(username)}"/>
                     </fmt:message>
                     <c:choose>
                         <c:when test="${not empty roles}">
                             — <fmt:message key="user.roles">
-                                <fmt:param value="${fn:join(roles, ', ')}"/>
+                                <fmt:param value="${fn:escapeXml(roles)}"/>
                             </fmt:message>
                         </c:when>
                         <c:otherwise>

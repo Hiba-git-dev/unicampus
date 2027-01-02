@@ -17,8 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * WebSocket F-28/F-29 : présence en temps réel (appel automatique)
  * et chat enseignant-étudiants par séance.
- * Connexion authentifiée uniquement ; le contrôle d'inscription au
- * module attend l'identité Keycloak (E4) et le modèle E1.
+ * ControleWeb vérifie la séance à l’ouverture avec les identifiants du jeton Keycloak.
  */
 @ServerEndpoint("/ws/classe/{seanceId}")
 public class ClasseVirtuelleEndpoint {

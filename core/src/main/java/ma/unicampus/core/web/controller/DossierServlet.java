@@ -34,13 +34,8 @@ import java.util.List;
 /**
  * Dossier académique et pièces justificatives (F-02, F-04).
  *
- * <p>Lecture : ADMIN, SCOLARITE, RESPONSABLE_FILIERE (les sanctions sont
- * sensibles). Écriture, upload et suppression : ADMIN, SCOLARITE.
- * L'accès de l'étudiant à son propre dossier attend l'identité Keycloak (E4)
- * pour vérifier la propriété (S-07) ; il n'est pas ouvert ici.
- *
- * <p>L'upload est en multipart ; le contrôle de taille (10 Mo) et du type
- * réel par magic bytes (PDF/JPEG/PNG, S-15) est fait par le service E1.
+ * <p>La scolarité gère les dossiers. Le responsable lit ceux de sa filière,
+ * l’étudiant lit le sien. Le service E1 valide taille et structure des pièces.
  */
 @WebServlet(name = "dossier", urlPatterns = {
         "/dossier",
@@ -56,7 +51,7 @@ import java.util.List;
 @MultipartConfig(maxFileSize = 10L * 1024L * 1024L, maxRequestSize = 11L * 1024L * 1024L)
 public class DossierServlet extends HttpServlet {
 
-    static final String[] READ_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE"};
+    static final String[] READ_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"};
     static final String[] WRITE_ROLES = {"SCOLARITE"};
     private static final String FLASH_ATTRIBUTE = "ma.unicampus.core.web.FLASH";
 
@@ -83,7 +78,7 @@ public class DossierServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        if (!CurrentUser.hasAnyRole(request, READ_ROLES)) {
+        if (!CurrentUser.ciblePermise(request) || !CurrentUser.hasAnyRole(request, READ_ROLES)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }

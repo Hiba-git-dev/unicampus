@@ -133,7 +133,7 @@ public class ExamensServlet extends HttpServlet {
                             requiredLong(request, "moduleId"),
                             requiredEnum(request, "session"),
                             noteValue(request),
-                            parseLong(request.getParameter("enseignantId"))));
+                            null));
                     yield "notes.flash.saisie";
                 }
                 case "/notes/deliberer" -> {
@@ -203,7 +203,10 @@ public class ExamensServlet extends HttpServlet {
         request.setAttribute("semestreId", semestreId);
         request.setAttribute("notes", semestreId == null || request.isUserInRole("SCOLARITE")
                 ? List.of() : noteService.listerParEtudiantEtSemestre(etudiantId, semestreId));
-        request.setAttribute("deliberation", deliberation);
+        if (deliberation instanceof ExamenDtos.DeliberationResponse d && d.etudiantId().equals(etudiantId)
+                && d.semestreId().equals(semestreId) && request.isUserInRole("RESPONSABLE_FILIERE")) {
+            request.setAttribute("deliberation", d);
+        }
         request.setAttribute("sessions", SessionExamen.values());
         request.setAttribute("canWrite", CurrentUser.hasAnyRole(request, NOTE_WRITE_ROLES));
         request.setAttribute("canDeliberate", CurrentUser.hasAnyRole(request, DELIBERATION_ROLES));

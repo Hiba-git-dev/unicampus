@@ -31,10 +31,8 @@ import java.util.function.Supplier;
  * session HTTP, obtenue par lookup JNDI et stockée en session, jamais
  * injectée dans le servlet partagé. Elle est retirée après validation.
  *
- * <p>Lecture : ADMIN, SCOLARITE, RESPONSABLE_FILIERE, ENSEIGNANT.
- * Écriture : ADMIN, SCOLARITE, RESPONSABLE_FILIERE (le forçage exige une
- * justification, contrôlée par le service). L'inscription de l'étudiant
- * pour lui-même attend l'identité Keycloak (E4, S-07).
+ * <p>L’identité vient de Keycloak. Seul le responsable de la filière peut
+ * forcer une inscription et les enseignants ont une vue limitée à leurs modules.
  */
 @WebServlet(name = "inscriptions", urlPatterns = {
         "/inscriptions",

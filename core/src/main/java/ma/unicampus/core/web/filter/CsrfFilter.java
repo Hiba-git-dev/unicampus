@@ -19,7 +19,7 @@ import java.io.IOException;
  * est vérifié ; un jeton absent ou faux donne un 403.
  *
  * <p>L'API REST {@code /api/v1} est exclue : elle n'utilise pas de session
- * navigateur et sera protégée par jeton Keycloak (bloc E4). Les endpoints
+ * navigateur et exige un jeton Keycloak (bloc E4). Les endpoints
  * WebSocket {@code /ws/*} sont également exclus, leur authentification est
  * vérifiée à la poignée de main.
  */
