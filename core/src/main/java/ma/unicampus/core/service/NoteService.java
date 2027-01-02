@@ -37,11 +37,14 @@ public class NoteService {
     @PersistenceContext(unitName = "corePU")
     private EntityManager entityManager;
 
+    @jakarta.inject.Inject
+    private java.time.Clock horloge = java.time.Clock.systemUTC();
+
     public NoteResponse saisir(NoteRequest request) {
-        return saisir(request, LocalDate.now());
+        return saisir(request, LocalDate.now(horloge));
     }
 
-    public NoteResponse saisir(NoteRequest request, LocalDate dateJour) {
+    NoteResponse saisir(NoteRequest request, LocalDate dateJour) {
         if (request.valeur() < 0.0 || request.valeur() > 20.0) {
             throw new MetierException(
                     MetierException.ErrorCode.BAD_REQUEST,

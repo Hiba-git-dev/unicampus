@@ -39,6 +39,7 @@ public class Demonstration {
             em.persist(e);
             if (i == 1) premier = e;
         }
+        em.persist(new DossierAcademique(premier, "Informatique", "2026", 0));
         Enseignant titulaire = null;
         for (int i = 1; i <= 30; i++) {
             var prof = new Enseignant("Démo", "Enseignant " + i, LocalDate.of(1980, 1, 1), "CIN-P" + i,

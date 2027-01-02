@@ -26,6 +26,7 @@ public class ExamenService {
     private EvenementMetierPublisher eventPublisher;
 
     @RolesAllowed({"RESPONSABLE_FILIERE", "SCOLARITE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public ExamenResponse planifier(ExamenRequest request) {
         if (!request.dateFin().isAfter(request.dateDebut())) {
             throw new MetierException(

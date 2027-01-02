@@ -14,6 +14,7 @@ import static ma.unicampus.core.security.Refus.exiger;
 @RequestScoped
 public class Acces {
     @Inject Identite utilisateur;
+    @Inject java.time.Clock horloge;
     @PersistenceContext(unitName = "corePU") EntityManager em;
 
     public void etudiant(Long id) {
@@ -26,7 +27,7 @@ public class Acces {
                     (select d.id from DelegationNote d where d.module = i.module and d.delegue.id = :prof
                     and d.delegant = i.module.responsable and :jour between d.dateDebut and d.dateFin))
                     """, Long.class).setParameter("id", id).setParameter("prof", utilisateur.enseignant())
-                    .setParameter("jour", LocalDate.now()).setParameter("statut", StatutInscription.VALIDEE)
+                    .setParameter("jour", LocalDate.now(horloge)).setParameter("statut", StatutInscription.VALIDEE)
                     .getSingleResult() > 0);
         } else if (utilisateur.est("RESPONSABLE_FILIERE")) {
             exiger(utilisateur.filiere() != null && em.createQuery("""
@@ -34,6 +35,21 @@ public class Acces {
                     """, Long.class).setParameter("id", id).setParameter("f", utilisateur.filiere())
                     .getSingleResult() == 1);
         }
+    }
+
+    public void filiere(Long id) {
+        if (utilisateur.est("RESPONSABLE_FILIERE")) exiger(id != null && id.equals(utilisateur.filiere()));
+    }
+
+    public void semestre(Long id) {
+        if (!utilisateur.est("RESPONSABLE_FILIERE")) return;
+        var semestre = em.find(ma.unicampus.core.domain.Semestre.class, id);
+        exiger(semestre != null);
+        filiere(semestre.getFiliere().getId());
+    }
+
+    public void moduleDeFiliere(Long id) {
+        if (utilisateur.est("RESPONSABLE_FILIERE")) exiger(module(id));
     }
 
     public boolean module(Long id) {
@@ -47,7 +63,7 @@ public class Acces {
         return m.getResponsable().getId().equals(prof)
                 || em.createNamedQuery(DelegationNote.COUNT_ACTIVE, Long.class)
                     .setParameter("moduleId", id).setParameter("delegueId", prof)
-                    .setParameter("dateJour", LocalDate.now()).getSingleResult() > 0;
+                    .setParameter("dateJour", LocalDate.now(horloge)).getSingleResult() > 0;
     }
 
     public void saisie(Long etudiantId, Long moduleId) {

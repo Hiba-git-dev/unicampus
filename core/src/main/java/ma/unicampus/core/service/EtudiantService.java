@@ -34,6 +34,7 @@ public class EtudiantService {
 
     @jakarta.inject.Inject
     private ma.unicampus.core.security.Identite identite;
+    @jakarta.inject.Inject private java.time.Clock horloge;
 
     @PersistenceContext(unitName = "corePU")
     private EntityManager entityManager;
@@ -145,7 +146,7 @@ public class EtudiantService {
             delegations.select(d.get("id")).where(cb.equal(d.get("module"), i.get("module")),
                     cb.equal(d.get("delegant"), responsable),
                     cb.equal(d.get("delegue").get("id"), identite.enseignant()),
-                    cb.between(cb.literal(java.time.LocalDate.now()), d.get("dateDebut"), d.get("dateFin")));
+                    cb.between(cb.literal(java.time.LocalDate.now(horloge)), d.get("dateDebut"), d.get("dateFin")));
             inscriptions.select(i.get("id")).where(cb.equal(i.get("etudiant"), root),
                     cb.equal(i.get("statut"), ma.unicampus.core.domain.StatutInscription.VALIDEE),
                     cb.or(cb.equal(responsable.get("id"), identite.enseignant()), cb.exists(delegations)));
@@ -284,6 +285,11 @@ public class EtudiantService {
         response.setPrenom(etudiant.getPrenom());
         if (identite != null && (identite.est("ENSEIGNANT") || identite.est("SERVICE"))) {
             response.setEmail(etudiant.getEmail());
+            if (identite.est("SERVICE")) {
+                response.setNom(null);
+                response.setPrenom(null);
+                response.setTelephone(etudiant.getTelephone());
+            }
             return response;
         }
         response.setDateNaissance(etudiant.getDateNaissance());

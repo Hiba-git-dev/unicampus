@@ -27,6 +27,7 @@ public class PlanningService {
     private EntityManager entityManager;
 
     @RolesAllowed({"RESPONSABLE_FILIERE", "SCOLARITE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public SeanceResponse planifierSeance(SeanceRequest request) {
         if (!request.dateFin().isAfter(request.dateDebut())) {
             throw new MetierException(

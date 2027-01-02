@@ -26,6 +26,19 @@ public class ControleWeb implements Filter {
         var res = (HttpServletResponse) response;
         var route = req.getRequestURI().substring(req.getContextPath().length());
         try {
+            if (req.getUserPrincipal() != null && !route.startsWith("/api/")) {
+                var session = req.getSession(false);
+                if (session != null) {
+                    String nom = req.getUserPrincipal().getName();
+                    Object ancien = session.getAttribute("campus.principal");
+                    if (ancien != null && !nom.equals(ancien)) {
+                        session.invalidate();
+                        res.sendError(403);
+                        return;
+                    }
+                    session.setAttribute("campus.principal", nom);
+                }
+            }
             if (identite.est("ETUDIANT")) req.setAttribute("monEtudiantId", identite.etudiant());
             if (identite.est("SERVICE")) {
                 Refus.exiger("GET".equals(req.getMethod()) && route.matches("/api/v1/etudiants/[0-9]+"));

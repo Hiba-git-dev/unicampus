@@ -52,6 +52,7 @@ public class CatalogueService {
     }
 
     @RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public SemestreResponse creerSemestre(SemestreRequest request) {
         if (!request.dateFin().isAfter(request.dateDebut())) {
             throw new MetierException(
@@ -87,6 +88,7 @@ public class CatalogueService {
     }
 
     @RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public ModuleResponse creerModule(ModuleRequest request) {
         Semestre semestre = entityManager.find(Semestre.class, request.semestreId());
         if (semestre == null) {
@@ -137,6 +139,7 @@ public class CatalogueService {
     }
 
     @RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public GroupeResponse creerGroupe(GroupeRequest request) {
         Semestre semestre = entityManager.find(Semestre.class, request.semestreId());
         if (semestre == null) {
