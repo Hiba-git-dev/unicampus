@@ -9,7 +9,7 @@ FROM quay.io/wildfly/wildfly:35.0.1.Final-jdk21
 COPY --from=build --chown=jboss:root /tmp/postgresql.jar /tmp/postgresql.jar
 COPY --chown=jboss:root configuration.cli /tmp/configuration.cli
 RUN /opt/jboss/wildfly/bin/jboss-cli.sh --file=/tmp/configuration.cli && \
-    mkdir -p /opt/jboss/uploads
+    mkdir -p /opt/jboss/wildfly/standalone/data/uploads
 COPY --from=build --chown=jboss:root /src/target/*.war /opt/jboss/wildfly/standalone/deployments/core.war
 USER jboss
 EXPOSE 8080

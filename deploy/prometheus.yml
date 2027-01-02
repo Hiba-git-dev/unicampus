@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: microservices
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [discovery-service:8761, config-service:8888, library-service:8081,
+                  internship-service:8082, tuition-service:8083, notification-service:8084, ministere-service:8090]
+  - job_name: gateway
+    scheme: https
+    tls_config:
+      insecure_skip_verify: true # Certificat local éphémère, réseau Docker uniquement
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [gateway:8443]
+  - job_name: core
+    metrics_path: /core/interne/metrics
+    static_configs:
+      - targets: [core:8080]
