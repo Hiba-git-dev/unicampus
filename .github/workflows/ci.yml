@@ -23,7 +23,26 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B -ntp -f ${{ matrix.module }}/pom.xml verify
+      - name: Vérifier le WAR et exiger les deux intégrations PostgreSQL
+        if: matrix.module == 'core'
+        run: |
+          mvn -B -ntp -f core/pom.xml verify
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          for nom in ("AuditPostgresIT", "PostgresSchemaIT"):
+              rapport, = Path("core/target/failsafe-reports").glob(f"TEST-*.{nom}.xml")
+              suite = ET.parse(rapport).getroot()
+              if int(suite.attrib["tests"]) == 0 or int(suite.attrib["skipped"]) != 0:
+                  raise SystemExit(f"Intégration PostgreSQL non exécutée pour {nom}")
+          PY
+      - name: Vérifier les services et la couverture globale de leurs modules
+        if: matrix.module == 'microservices'
+        run: |
+          mvn -B -ntp -f microservices/pom.xml org.jacoco:jacoco-maven-plugin:0.8.14:prepare-agent verify
+          mvn -B -ntp -N -f microservices/pom.xml dependency:copy \
+            -Dartifact=org.jacoco:org.jacoco.cli:0.8.14:jar:nodeps -DoutputDirectory="$RUNNER_TEMP"
+          python3 deploy/check-coverage.py "$RUNNER_TEMP/org.jacoco.cli-0.8.14-nodeps.jar"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -31,18 +50,48 @@ jobs:
           path: |
             ${{ matrix.module }}/**/target/*-reports/*.xml
             ${{ matrix.module }}/**/target/site/jacoco/
+
+  sonar:
+    name: SonarCloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/download-artifact@v4
+        with:
+          name: rapports-core
+          path: core
+      - uses: actions/download-artifact@v4
+        with:
+          name: rapports-microservices
+          path: microservices
       - name: SonarCloud et quality gate
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_ORG: ${{ vars.SONAR_ORG }}
         run: |
           if [ -z "$SONAR_TOKEN" ] || [ -z "$SONAR_ORG" ]; then
-            echo "::warning::Analyse SonarCloud indisponible, configurer SONAR_TOKEN et SONAR_ORG"
-            exit 0
+            echo "::error::Quality gate non exécutée, configurer SONAR_TOKEN et SONAR_ORG"
+            exit 1
           fi
-          mvn -B -ntp -f ${{ matrix.module }}/pom.xml sonar:sonar \
-            -Dsonar.organization="$SONAR_ORG" -Dsonar.host.url=https://sonarcloud.io \
-            -Dsonar.projectKey="unicampus-${{ matrix.module }}" -Dsonar.qualitygate.wait=true
+          statut=0
+          for module in core microservices; do
+            rapport="$GITHUB_WORKSPACE/$module/target/site/jacoco/jacoco.xml"
+            test -s "$rapport"
+            mvn -B -ntp -f "$module/pom.xml" test-compile sonar:sonar \
+              -Dsonar.organization="$SONAR_ORG" -Dsonar.host.url=https://sonarcloud.io \
+              -Dsonar.coverage.jacoco.xmlReportPaths="$rapport" \
+              -Dsonar.projectKey="unicampus-$module" -Dsonar.qualitygate.wait=true || statut=1
+          done
+          exit "$statut"
 
   docker:
     runs-on: ubuntu-latest
@@ -55,13 +104,71 @@ jobs:
           python3 deploy/compose-prod.py --check
           VERSION=test docker compose -f docker-compose.prod.yml config -q
           docker compose config -q
-          docker compose up --build --wait --wait-timeout 300 gateway
+          COMPOSE_PARALLEL_LIMIT=2 docker compose up --build --wait --wait-timeout 400
+          E4_TEST_ISOLE=1 bash deploy/check-volume.sh
       - name: Vérifier authentification, propriété, audit et délégation
         run: |
           source .env
           export DEMO_PASSWORD SERVICE_CLIENT_SECRET
+          export GRAFANA_PASSWORD
           bash deploy/smoke.sh
+          bash deploy/check-stack.sh
+          python3 -m pip install playwright
+          python3 deploy/check-browser.py
       - if: failure()
         run: |
           docker compose ps -a
-          docker compose logs --tail 450 core gateway keycloak postgres artemis | grep -Ei 'error|failed|exception|started|deployed|Caused by:' | grep -Eiv 'password|secret|token=' || true
+          docker compose logs --tail 450 core gateway keycloak postgres artemis library-service tuition-service internship-service notification-service | grep -Ei 'error|failed|exception|started|deployed|Caused by:' | grep -Eiv 'password|secret|token=' || true
+      - name: Arrêter les applications avant analyse
+        if: success() || failure()
+        run: docker compose stop
+      - name: Trivy sur les neuf images construites
+        if: success() || failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy"
+          echec=0
+          for service in core gateway discovery-service config-service library-service internship-service tuition-service notification-service ministere-service; do
+            image=$(docker compose images -q "$service")
+            if [ -z "$image" ]; then echo "::error::Image manquante pour $service"; echec=1; continue; fi
+            nom=$(docker image inspect --format '{{index .RepoTags 0}}' "$image")
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$RUNNER_TEMP/trivy:/root/.cache/trivy" aquasec/trivy:0.77.0 image --image-src docker \
+              --scanners vuln --severity CRITICAL --exit-code 1 --no-progress "$nom" || echec=1
+          done
+          exit "$echec"
+
+  dependances:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-13-${{ github.run_id }}
+          restore-keys: dependency-check-13-
+      - name: OWASP Dependency-Check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then
+            echo "::error::Analyse OWASP non exécutée, configurer NVD_API_KEY"
+            exit 1
+          fi
+          statut=0
+          for module in core microservices; do
+            mvn -B -ntp -f "$module/pom.xml" package \
+              org.owasp:dependency-check-maven:13.1.0:aggregate \
+              -DnvdApiKeyEnvironmentVariable=NVD_API_KEY -DfailBuildOnCVSS=9 || statut=1
+          done
+          exit "$statut"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-owasp
+          path: "**/target/dependency-check-report.html"

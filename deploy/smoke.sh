@@ -24,13 +24,51 @@ service=$(curl -fsS "$oidc" -d grant_type=client_credentials -d client_id=unicam
     --data-urlencode "client_secret=$SERVICE_CLIENT_SECRET" | jq -er .access_token)
 verifier 200 etudiants/1 "$service"
 verifier 200 etudiants/1 "$eleve"
+verifier 200 etudiants/1/dossier "$eleve"
+verifier 403 etudiants/2/dossier "$eleve"
+verifier 403 etudiants/1/dossier "$(token comptable)"
+verifier 403 etudiants/1/dossier "$(token bibliothecaire)"
+verifier 403 etudiants/1/dossier "$service"
+verifier 403 notes/etudiants/1/semestres/1 "$service"
+verifier 403 administration/audit/export "$eleve"
+verifier 403 administration/delegations "$eleve" -H 'Content-Type: application/json' \
+    -d "{\"moduleId\":1,\"delegueId\":502,\"debut\":\"$(date -u -d tomorrow +%F)\",\"jours\":1}"
+curl -kfsS -H "Authorization: Bearer $prof" "$base/etudiants/1" | jq -e '.cin == null and .telephone == null'
+verifier 403 etudiants/1 "$(token prof2)"
 verifier 403 etudiants/2 "$eleve"
 verifier 403 administration/audit "$eleve"
 verifier 403 notes/etudiants/1/semestres/1 "$admin"
 verifier 200 administration/audit "$admin"
 verifier 201 administration/delegations "$prof" -H 'Content-Type: application/json' \
-    -d "{\"moduleId\":1,\"delegueId\":502,\"debut\":\"$(date -u +%F)\",\"jours\":2}"
+    -d "{\"moduleId\":1,\"delegueId\":502,\"debut\":\"$(TZ=Africa/Casablanca date +%F)\",\"jours\":2}"
 verifier 200 etudiants/1 "$(token prof2)"
 verifier 403 etudiants/2 "$(token prof2)"
 curl -kfsS -H "Authorization: Bearer $admin" "$base/administration/audit" | \
     jq -e 'any(.[]; .resultat == "REFUS") and any(.[]; .action == "Administration.deleguer")'
+
+verifier 201 notes "$(token prof2)" -H 'Content-Type: application/json' \
+    -d '{"etudiantId":1,"moduleId":1,"session":"NORMALE","valeur":13}'
+curl -kfsS -H "Authorization: Bearer $eleve" "$base/notes/etudiants/1/semestres/1" | jq -e 'length == 0'
+verifier 403 notes "$admin" -H 'Content-Type: application/json' \
+    -d '{"etudiantId":1,"moduleId":1,"session":"NORMALE","valeur":12}'
+verifier 200 administration/audit/export "$admin"
+verifier 200 deliberations/etudiants/1/semestres/1 "$(token responsable)" -X POST
+curl -kfsS -H "Authorization: Bearer $eleve" "$base/notes/etudiants/1/semestres/1" | jq -e 'length == 1 and .[0].validee'
+verifier 409 notes "$prof" -H 'Content-Type: application/json' \
+    -d '{"etudiantId":1,"moduleId":1,"session":"NORMALE","valeur":15}'
+verifier 200 documents/etudiants/1/semestres/1/releve "$eleve"
+verifier 403 documents/etudiants/1/semestres/1/releve "$admin"
+verifier 415 'etudiants/1/pieces?type=AUTRE' "$eleve" -H 'Content-Type: application/pdf' --data-binary 'invalide'
+verifier 415 'etudiants/1/pieces?type=AUTRE' "$eleve" -H 'Content-Type: application/pdf' --data-binary '%PDF-1.4 incomplet'
+piece=$(mktemp)
+trap 'rm -f -- "$piece"' EXIT
+curl -kfsS -H "Authorization: Bearer $eleve" "$base/documents/etudiants/1/semestres/1/releve" -o "$piece"
+verifier 201 'etudiants/1/pieces?type=AUTRE' "$eleve" -H 'Content-Type: application/pdf' \
+    -H 'X-Filename: piece.pdf' --data-binary "@$piece"
+curl -kfsS -H "Authorization: Bearer $admin" "$base/administration/audit?resultat=REFUS" | \
+    jq -e 'length > 0 and all(.[]; .resultat == "REFUS" and .acteur != "anonyme" and .ip != null)'
+# Sujet encore inutilisé dans ce test : le 101e appel seul doit être limité.
+agent=$(token scolarite)
+for n in {1..100}; do verifier 200 etudiants/1 "$agent" >/dev/null; done
+verifier 429 etudiants/1 "$agent"
+verifier 200 etudiants/1 "$eleve"
