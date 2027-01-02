@@ -81,6 +81,7 @@ class ExamenServiceTest {
         assertEquals("J2EE", res.moduleCode());
         assertEquals(SessionExamen.NORMALE, res.session());
         verify(eventPublisher).publier(eq("EXAMEN_PLANIFIE"), contains("NORMALE"));
+        verify(eventPublisher).publier(eq("EXAMEN_PLANIFIE"), contains("\"destinataire\":\"prof@example.com\""));
     }
 
     @Test

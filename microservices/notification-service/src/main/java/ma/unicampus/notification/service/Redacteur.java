@@ -23,6 +23,15 @@ public class Redacteur {
             // La moyenne n'est pas envoyée par email : elle se consulte après connexion.
             case "NOTES_PUBLIEES" -> new Texte("Notes publiées",
                     "Vos notes du semestre sont disponibles.", "/examens");
+            case "PREREQUIS_FORCE" -> new Texte("Prérequis forcé",
+                    "Une inscription a été forcée sur le module n°" + lire(e, "moduleId")
+                            + " (motif : " + lire(e, "justification") + ").", "/inscriptions");
+            case "EXAMEN_PLANIFIE" -> new Texte("Examen planifié",
+                    "Un examen (" + lire(e, "session") + ") du module n°" + lire(e, "moduleId")
+                            + " est prévu le " + lire(e, "dateDebut") + ".", "/examens");
+            case "RAPPEL_INSCRIPTION" -> new Texte("Échéance d'inscription",
+                    "Les inscriptions du semestre " + lire(e, "code")
+                            + " se terminent le " + lire(e, "echeance") + ".", "/inscriptions");
 
             case "RETARD_PRET" -> new Texte("Livre en retard",
                     "« " + lire(e, "titre") + " » a " + lire(e, "joursRetard") + " jour(s) de retard."
