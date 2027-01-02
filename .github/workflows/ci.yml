@@ -99,6 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Démarrage du portail et des services E4
+        id: pile
         run: |
           python3 deploy/init-env.py
           python3 deploy/compose-prod.py --check
@@ -110,9 +111,18 @@ jobs:
         run: |
           source .env
           export DEMO_PASSWORD SERVICE_CLIENT_SECRET
-          export GRAFANA_PASSWORD
           bash deploy/smoke.sh
+      - name: Vérifier la corrélation et les métriques
+        if: ${{ !cancelled() && steps.pile.outcome == 'success' }}
+        run: |
+          source .env
+          export DEMO_PASSWORD GRAFANA_PASSWORD
           bash deploy/check-stack.sh
+      - name: Vérifier la session du navigateur
+        if: ${{ !cancelled() && steps.pile.outcome == 'success' }}
+        run: |
+          source .env
+          export DEMO_PASSWORD
           python3 -m pip install playwright
           python3 deploy/check-browser.py
       - if: failure()
@@ -156,15 +166,18 @@ jobs:
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
-          if [ -z "$NVD_API_KEY" ]; then
-            echo "::error::Analyse OWASP non exécutée, configurer NVD_API_KEY"
-            exit 1
+          if [ -n "$NVD_API_KEY" ]; then
+            source_nvd="-DnvdApiKeyEnvironmentVariable=NVD_API_KEY"
+          else
+            # Les flux officiels 2.0 incluent les années complètes et les mises à jour.
+            source_nvd="-DnvdDatafeedUrl=https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz"
+            echo "Analyse OWASP avec les flux NVD 2.0 publics"
           fi
           statut=0
           for module in core microservices; do
             mvn -B -ntp -f "$module/pom.xml" package \
               org.owasp:dependency-check-maven:13.1.0:aggregate \
-              -DnvdApiKeyEnvironmentVariable=NVD_API_KEY -DfailBuildOnCVSS=9 || statut=1
+              "$source_nvd" -DfailOnError=true -DfailBuildOnCVSS=9 || statut=1
           done
           exit "$statut"
       - if: always()

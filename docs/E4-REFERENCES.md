@@ -1,6 +1,6 @@
 # E4 · Références techniques et décisions
 
-Les liens GitHub sont figés à la révision consultée. La comparaison porte sur les mécanismes. Aucun fichier tiers, rendu universitaire, script distant ou bloc de code externe n'a été incorporé. Les versions applicatives restent celles de UniCampus, en particulier Java 21, Jakarta EE 10, WildFly 35.0.1.Final, Keycloak 26.4.7, Spring Boot 3.5.16 et Spring Cloud 2025.0.3.
+Les liens GitHub sont figés à la révision consultée. La comparaison porte sur les mécanismes. Aucun fichier tiers, rendu universitaire, script distant ou bloc de code externe n'a été incorporé. Les versions applicatives restent celles de UniCampus, en particulier Java 21, Jakarta EE 10, WildFly EE 10 41.0.1.Final, Keycloak 26.4.7, Spring Boot 3.5.16 et Spring Cloud 2025.0.3.
 
 | Source et chemin | Licence vérifiée | Décision E4 et contrôle |
 |---|---|---|
@@ -18,3 +18,8 @@ Le navigateur utilise le code d'autorisation OIDC au Gateway. Le [relais du jeto
 Sur WildFly, la [configuration JASPI pour Jakarta Security](https://docs.wildfly.org/35/WildFly_Elytron_Security.html#_jakarta_security) permet de reconnaître un principal externe sans compte local. Le mapping `integrated-jaspi=false` ne donne aucun droit EJB par lui-même. Le job Docker a montré qu'une méthode non annotée au sein de `Journal` restait refusée. Le correctif local déclare les rôles pour l'ajout interne d'une trace et réserve la lecture à ADMIN.
 
 Le [guide d'import Keycloak](https://www.keycloak.org/server/importExport) explique le démarrage par import de realm. Une base déjà initialisée conserve le realm antérieur. Le [guide WildFly](https://docs.wildfly.org/35/Admin_Guide.html) décrit le connecteur JMS distant et la fabrique de connexions gérées. Le WAR injecte `java:/jms/CampusCF` pour joindre Artemis avec les paramètres du conteneur.
+
+
+## Analyse de dépendances
+
+Le [paramètre nvdDatafeedUrl](https://dependency-check.github.io/DependencyCheck/dependency-check-maven/configuration.html) permet de charger les données publiées par le NIST depuis les [flux officiels](https://nvd.nist.gov/vuln/data-feeds). Le lecteur [NvdApiDataSource de Dependency-Check 13.1.0](https://github.com/dependency-check/DependencyCheck/blob/v13.1.0/core/src/main/java/org/owasp/dependencycheck/data/update/NvdApiDataSource.java) traite le motif annuel et les fichiers de métadonnées. La CI conserve le rapport, exige le succès de l’analyse et bloque dès CVSS 9, avec ou sans clé.

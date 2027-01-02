@@ -1,6 +1,8 @@
 # E4 · État de vérification et reprise
 
-**Décision** — Conserver la [PR #46](https://github.com/Hiba-git-dev/unicampus/pull/46) en brouillon. Le correctif local de l’erreur 500 doit encore passer sur WildFly. La couverture Spring disponible reste sous le seuil. L’intégration réelle et les scans bloquent la validation finale.
+**Revue du [run 53300097604](https://github.com/Hiba-git-dev/unicampus/actions/runs/53300097604)** — Les 147 tests unitaires, les deux intégrations PostgreSQL et les 61 tests Spring ont réussi sur GitHub avec Docker. JaCoCo Spring atteint 90,41 % (1 179/1 304). Le contrôle de persistance et des données initiales est passé. Le contact technique a répondu 200. Le test étudiant suivant a révélé un sujet JWT absent dans le Gateway. Ce constat a motivé le mapper Keycloak explicite et le rejet des jetons sans sujet. Trivy a également motivé la mise à jour du serveur et des dépendances. Les résultats locaux ci-dessous documentent le diagnostic initial.
+
+**Décision initiale** — Conserver la [PR #46](https://github.com/Hiba-git-dev/unicampus/pull/46) en brouillon. Le correctif local de l’erreur 500 doit encore passer sur WildFly. La couverture Spring disponible reste sous le seuil. L’intégration réelle et les scans bloquent la validation finale.
 
 ## Version examinée
 
@@ -83,7 +85,7 @@ Le moteur Docker local étant indisponible, les deux méthodes de test de `Postg
 | D-04 | Huit commits E4 avec préfixe et références d’issues. | Découper les compléments locaux selon les propositions plus bas. |
 | D-05 | Issues #42 à #45 ouvertes et affectées. | Vérifier une issue par fonctionnalité et la liaison au Kanban GitHub Projects. |
 | D-06 | Aucun tag observé. | Coordonner `v0.1.0` en S4, `v0.2.0` en S6 et `v1.0.0` à la remise, avec notes de version. Signaler tout jalon manqué. |
-| CI §9.2 | [Workflow](../.github/workflows/ci.yml) sur PR et push `develop`, Maven, JaCoCo, Failsafe, SonarCloud, OWASP et Trivy sur les neuf images. | Configurer les projets SonarCloud `unicampus-core` et `unicampus-microservices`, la variable `SONAR_ORG` et les secrets `SONAR_TOKEN` et `NVD_API_KEY`. Les étapes échouent explicitement en leur absence. |
+| CI §9.2 | [Workflow](../.github/workflows/ci.yml) sur PR et push `develop`, Maven, JaCoCo, Failsafe, SonarCloud, OWASP et Trivy sur les neuf images. | Configurer les projets SonarCloud `unicampus-core` et `unicampus-microservices`, la variable `SONAR_ORG` et le secret `SONAR_TOKEN`. Le secret `NVD_API_KEY` est facultatif. Sans clé, Dependency-Check utilise les [flux publics NVD 2.0](https://nvd.nist.gov/vuln/data-feeds) avec le même seuil CVSS. |
 | D-07 | [Livraison](../.github/workflows/release.yml) sur `v*`, neuf images GHCR par version et SHA. | Vérifier les permissions de publication et la visibilité des paquets avant un vrai jalon. |
 | D-08 | [Compose par images](../docker-compose.prod.yml) synchronisé avec la source, sans construction, `VERSION` obligatoire. | Utiliser un tag publié. Le mode par images conserve la configuration locale de démo. Durcir l’environnement avant exposition. |
 | D-09 | Dockerfiles multi-étapes, comptes non-root, WAR sous WildFly. | Vérifier les neuf identités d’exécution et l’écriture sur le volume monté. |
