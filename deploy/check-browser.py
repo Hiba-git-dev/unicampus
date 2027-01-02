@@ -25,6 +25,11 @@ with sync_playwright() as p:
     assert page.request.get(base + "notes?etudiantId=2").status == 403
     dossier = page.request.get(base + "dossier?etudiantId=1", max_redirects=0)
     assert dossier.status == 200, f"Dossier personnel HTTP {dossier.status}"
+    assert page.request.get(base + "interne/metrics", max_redirects=0).status == 403
+    assert "frame-ancestors 'none'" in dossier.headers["content-security-policy"]
+    assert "nosniff" in dossier.headers["x-content-type-options"].lower()
+    assert "DENY" in dossier.headers["x-frame-options"].upper()
+    assert "max-age=31536000" in dossier.headers["strict-transport-security"]
     cookies = {c["name"]: c for c in page.context.cookies(base)}
     for nom in ("JSESSIONID", "SESSION"):
         assert cookies[nom]["secure"] and cookies[nom]["httpOnly"]
@@ -36,4 +41,4 @@ with sync_playwright() as p:
     page.goto(base)
     expect(page.locator("#kc-login")).to_be_visible()
     navigateur.close()
-print("Connexion, rôles, cookies, CSRF et déconnexion vérifiés.")
+print("Connexion, rôles, route interne, en-têtes, cookies, CSRF et déconnexion vérifiés.")

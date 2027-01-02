@@ -39,6 +39,11 @@ verifier 403 etudiants/2 "$eleve"
 verifier 403 administration/audit "$eleve"
 verifier 403 notes/etudiants/1/semestres/1 "$admin"
 verifier 200 administration/audit "$admin"
+verifier 403 administration/etablissements "$eleve"
+verifier 403 administration/filieres "$prof"
+curl -kfsS --max-time 15 -H "Authorization: Bearer $admin" "$base/administration/etablissements" | \
+    jq -e 'length == 4 and all(.[]; .id != null and .code != null and .nom != null)'
+verifier 200 administration/filieres "$admin"
 verifier 201 administration/delegations "$prof" -H 'Content-Type: application/json' \
     -d "{\"moduleId\":1,\"delegueId\":502,\"debut\":\"$(TZ=Africa/Casablanca date +%F)\",\"jours\":2}"
 verifier 200 etudiants/1 "$(token prof2)"

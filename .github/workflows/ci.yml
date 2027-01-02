@@ -27,19 +27,12 @@ jobs:
         if: matrix.module == 'core'
         run: |
           mvn -B -ntp -f core/pom.xml verify
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-          for nom in ("AuditPostgresIT", "PostgresSchemaIT"):
-              rapport, = Path("core/target/failsafe-reports").glob(f"TEST-*.{nom}.xml")
-              suite = ET.parse(rapport).getroot()
-              if int(suite.attrib["tests"]) == 0 or int(suite.attrib["skipped"]) != 0:
-                  raise SystemExit(f"Intégration PostgreSQL non exécutée pour {nom}")
-          PY
+          python3 deploy/check-tests.py core
       - name: Vérifier les services et la couverture globale de leurs modules
         if: matrix.module == 'microservices'
         run: |
           mvn -B -ntp -f microservices/pom.xml org.jacoco:jacoco-maven-plugin:0.8.14:prepare-agent verify
+          python3 deploy/check-tests.py microservices
           mvn -B -ntp -N -f microservices/pom.xml dependency:copy \
             -Dartifact=org.jacoco:org.jacoco.cli:0.8.14:jar:nodeps -DoutputDirectory="$RUNNER_TEMP"
           python3 deploy/check-coverage.py "$RUNNER_TEMP/org.jacoco.cli-0.8.14-nodeps.jar"
@@ -108,17 +101,20 @@ jobs:
           COMPOSE_PARALLEL_LIMIT=2 docker compose up --build --wait --wait-timeout 400
           E4_TEST_ISOLE=1 bash deploy/check-volume.sh
       - name: Vérifier authentification, propriété, audit et délégation
+        id: api
         run: |
           source .env
           export DEMO_PASSWORD SERVICE_CLIENT_SECRET
           bash deploy/smoke.sh
       - name: Vérifier la corrélation et les métriques
+        id: metriques
         if: ${{ !cancelled() && steps.pile.outcome == 'success' }}
         run: |
           source .env
           export DEMO_PASSWORD GRAFANA_PASSWORD
           bash deploy/check-stack.sh
       - name: Vérifier la session du navigateur
+        id: navigateur
         if: ${{ !cancelled() && steps.pile.outcome == 'success' }}
         run: |
           source .env
@@ -133,6 +129,7 @@ jobs:
         if: success() || failure()
         run: docker compose stop
       - name: Trivy sur les neuf images construites
+        id: trivy
         if: success() || failure()
         run: |
           mkdir -p "$RUNNER_TEMP/trivy"
@@ -146,6 +143,19 @@ jobs:
               --scanners vuln --severity CRITICAL --exit-code 1 --no-progress "$nom" || echec=1
           done
           exit "$echec"
+
+      - name: Distinguer les tests de la pile et le contrôle des images
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'BILAN'
+          | Contrôle Docker | Résultat |
+          |---|---|
+          | Démarrage, utilisateurs et persistance | ${{ steps.pile.outcome }} |
+          | Autorisations, audit et délégation | ${{ steps.api.outcome }} |
+          | Corrélation, Prometheus et Grafana | ${{ steps.metriques.outcome }} |
+          | Navigateur et session Keycloak | ${{ steps.navigateur.outcome }} |
+          | Trivy sur les neuf images | ${{ steps.trivy.outcome }} |
+          BILAN
 
   dependances:
     runs-on: ubuntu-latest
