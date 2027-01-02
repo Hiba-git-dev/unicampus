@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -26,6 +27,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @SpringBootTest(properties = {"eureka.client.enabled=false", "server.ssl.enabled=false",
         "WEB_CLIENT_SECRET=test-only", "TLS_PASSWORD=test-only"})
 @AutoConfigureWebTestClient
+@AutoConfigureObservability
 class GatewayTest {
     @Autowired WebTestClient client;
     static HttpServer serveur;
@@ -82,6 +84,20 @@ class GatewayTest {
         jwt.sign(new RSASSASigner(cle));
         client.get().uri("/core/api/v1/etudiants/1").headers(h -> h.setBearerAuth(jwt.serialize()))
                 .exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void supervisionLimiteeAuxLecturesDeclarees() throws Exception {
+        var jwt = jeton(cle, ISSUER, "unicampus-api", 300);
+        client.get().uri("/actuator/prometheus").exchange().expectStatus().isOk();
+        for (String chemin : new String[]{"/actuator/env", "/actuator/env/", "/actuator/health/",
+                "/actuator/prometheus/", "/actuator/health/details"}) {
+            client.get().uri(chemin).exchange().expectStatus().isUnauthorized();
+            client.get().uri(chemin).headers(h -> h.setBearerAuth(jwt))
+                    .exchange().expectStatus().isForbidden();
+        }
+        client.post().uri("/actuator/health").headers(h -> h.setBearerAuth(jwt))
+                .exchange().expectStatus().isForbidden();
     }
 
     @Test

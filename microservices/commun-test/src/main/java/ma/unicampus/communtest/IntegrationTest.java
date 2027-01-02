@@ -10,7 +10,9 @@ import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -27,6 +29,11 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Base des tests d'intégration : broker Artemis embarqué et faux Keycloak.
@@ -55,6 +62,40 @@ public abstract class IntegrationTest {
         registre.add(prefixe + "issuer-uri", () -> EMETTEUR);
         registre.add(prefixe + "jwk-set-uri", () -> "http://127.0.0.1:" + KEYCLOAK.getAddress().getPort());
         registre.add(prefixe + "audiences", () -> AUDIENCE);
+    }
+
+    @Test
+    protected void limiteLesAccesPublicsDeSupervision() throws Exception {
+        for (String chemin : List.of("/actuator/env", "/actuator/env/", "/actuator/health/",
+                "/actuator/prometheus/", "/actuator/health/details")) {
+            mvc.perform(get(chemin)).andExpect(status().isUnauthorized());
+            mvc.perform(avec(get(chemin), personnel("ADMIN"))).andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/actuator/health")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/v3/api-docs")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    protected void refuseLesJetonsInvalidesSurLesServicesMetier(
+            @Value("${spring.application.name}") String service) throws Exception {
+        String route = switch (service) {
+            case "library-service" -> "/api/v1/ouvrages";
+            case "notification-service" -> "/api/v1/notifications";
+            case "tuition-service" -> "/api/v1/factures";
+            case "internship-service" -> "/api/v1/conventions";
+            default -> throw new IllegalArgumentException("Route à définir pour " + service);
+        };
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['" + route + "'].get").exists());
+        Instant futur = Instant.now().plusSeconds(300);
+        mvc.perform(get(route)).andExpect(status().isUnauthorized());
+        for (String jwt : List.of(
+                signer(CLE, "ETUDIANT", Map.of(), AUDIENCE, EMETTEUR, Instant.now().minusSeconds(300)),
+                signer(CLE, "ETUDIANT", Map.of(), "autre-api", EMETTEUR, futur),
+                signer(CLE, "ETUDIANT", Map.of(), AUDIENCE, "http://autre.test", futur),
+                signer(nouvelleCle(), "ETUDIANT", Map.of(), AUDIENCE, EMETTEUR, futur))) {
+            mvc.perform(avec(get(route), jwt)).andExpect(status().isUnauthorized());
+        }
     }
 
     protected static String personnel(String role) {
