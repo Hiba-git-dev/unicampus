@@ -52,6 +52,8 @@ jobs:
       - name: Démarrage du portail et des services E4
         run: |
           python3 deploy/init-env.py
+          python3 deploy/compose-prod.py --check
+          VERSION=test docker compose -f docker-compose.prod.yml config -q
           docker compose config -q
           docker compose up --build --wait --wait-timeout 300 gateway
       - name: Vérifier authentification, propriété, audit et délégation
@@ -62,4 +64,4 @@ jobs:
       - if: failure()
         run: |
           docker compose ps -a
-          docker compose logs --tail 100 core gateway keycloak postgres artemis | grep -Ei 'error|warn|failed|exception|started|deployed' | grep -Eiv 'password|secret|token=' || true
+          docker compose logs --tail 450 core gateway keycloak postgres artemis | grep -Ei 'error|failed|exception|started|deployed|Caused by:' | grep -Eiv 'password|secret|token=' || true
