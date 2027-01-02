@@ -79,10 +79,14 @@ Les API exigent un jeton Bearer même avec une session du portail. Le serveur d'
 Le §10 classe le Gateway en E3. Dans cette équipe, Soulafa assure son intégration de sécurité et de déploiement dans `microservices/gateway` conformément à #42. Les routes et les contrats de service restent à coordonner avec Zakaria.
 
 ```powershell
-mvn -B -ntp -f core/pom.xml verify
-mvn -B -ntp -f microservices/pom.xml verify
+docker pull postgres:16
+docker pull mongo:7
+mvn -B -ntp -f core/pom.xml clean verify
+mvn -B -ntp -f microservices/pom.xml clean verify
+python deploy/check-tests.py core
+python deploy/check-tests.py microservices
 docker compose config --quiet
 python deploy/compose-prod.py --check
 ```
 
-Tester avec Docker démarré pour exécuter les intégrations. La [fiche de soutenance](docs/E4-SOUTENANCE.md) donne le parcours de démonstration et les exercices. Les [références techniques](docs/E4-REFERENCES.md) décrivent les décisions. Les images GHCR ne sont construites qu'à la publication d'un tag `v*`. Pour valider la composition sans téléchargement, utiliser `$env:VERSION="verification"` puis `docker compose -f docker-compose.prod.yml config --quiet`. Un démarrage par images exige une version effectivement publiée. La vidéo et le lien de remise restent à compléter par l'équipe.
+Démarrer Docker avant les tests. Le préchargement évite de consommer la fenêtre de démarrage de Testcontainers lors du premier téléchargement. Le [bilan E4](docs/E4-VERIFICATION.md) distingue les tests locaux, les parcours sur la pile et les scans. La [fiche de soutenance](docs/E4-SOUTENANCE.md) donne le parcours de démonstration et les exercices. Les [références techniques](docs/E4-REFERENCES.md) décrivent les décisions. Les images GHCR ne sont construites qu'à la publication d'un tag `v*`. Pour valider la composition sans téléchargement, utiliser `$env:VERSION="verification"` puis `docker compose -f docker-compose.prod.yml config --quiet`. Un démarrage par images exige une version effectivement publiée. La vidéo et le lien de remise restent à compléter par l'équipe.

@@ -2,6 +2,10 @@
 
 **Fil conducteur** — « Je vais suivre la même demande depuis le navigateur jusqu’au journal. Le rôle donne un droit général. Le service vérifie ensuite sur quel étudiant et quel module ce droit s’exerce. »
 
+## Lire la CI devant le jury
+
+Ouvrir [les contrôles de la PR](https://github.com/Hiba-git-dev/unicampus/pull/46/checks) et le résumé Docker. Montrer séparément le démarrage de la pile, les tests HTTP et navigateur, puis Trivy. Expliquer pourquoi la CI bloque encore si un scan signale une dépendance critique ou si SonarCloud ne peut pas calculer sa note. Montrer les [versions et avis](E4-REFERENCES.md). Une exécution Maven réussie ne démontre pas l’absence de vulnérabilité.
+
 ## Préparer la répétition
 
 Suivre le [lancement](../README.md) et les [contrôles](E4-VERIFICATION.md). Utiliser une pile isolée avec données fictives neuves, un certificat de développement déjà accepté et des profils de navigateur **distincts**. Préparer les comptes `etudiant1`, `prof1` et `admin` avec le suffixe `@unicampus.test`. Ne projeter ni `.env` ni l’onglet des jetons. Le script `smoke.sh` crée une délégation et délibère. Pour refaire le geste à la main, choisir une base de démonstration indépendante ou une période sans chevauchement.
