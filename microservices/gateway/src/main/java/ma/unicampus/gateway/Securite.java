@@ -44,7 +44,8 @@ public class Securite {
 
     @Bean
     SecurityWebFilterChain web(ServerHttpSecurity http) {
-        return http.authorizeExchange(a -> a.pathMatchers("/core", "/core/**").authenticated()
+        return http.authorizeExchange(a -> a.pathMatchers("/core/interne/**").denyAll()
+                        .pathMatchers("/core", "/core/**").authenticated()
                         .pathMatchers("/", "/oauth2/**", "/login/**").permitAll().anyExchange().denyAll())
                 .exceptionHandling(e -> e.authenticationEntryPoint(
                         new RedirectServerAuthenticationEntryPoint("/oauth2/authorization/keycloak")))

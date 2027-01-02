@@ -27,7 +27,7 @@ public class Gateway {
                         .and().header("Origin", "https://localhost:8443")
                         .filters(f -> f.tokenRelay()).uri("ws://core:8080"))
                 .route("web", r -> r.path("/core", "/core/**")
-                        .and().not(p -> p.path("/core/ws/**", "/core/api/**"))
+                        .and().not(p -> p.path("/core/ws/**", "/core/api/**", "/core/interne/**"))
                         .filters(f -> f.tokenRelay().preserveHostHeader()).uri("http://core:8080"))
                 .build();
     }

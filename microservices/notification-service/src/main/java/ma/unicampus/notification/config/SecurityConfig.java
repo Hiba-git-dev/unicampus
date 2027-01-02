@@ -15,7 +15,8 @@ public class SecurityConfig {
     SecurityFilterChain securite(HttpSecurity http, JwtAuthenticationConverter convertisseur) throws Exception {
         return SecuriteHttp.commun(http, convertisseur)
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/v1/notifications/**").authenticated()
+                        .requestMatchers("/api/v1/notifications/**").hasAnyRole("ADMIN", "ETUDIANT",
+                                "ENSEIGNANT", "RESPONSABLE_FILIERE", "SCOLARITE", "COMPTABLE", "BIBLIOTHECAIRE")
                         .anyRequest().denyAll())
                 .build();
     }

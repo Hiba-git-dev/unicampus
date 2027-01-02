@@ -21,6 +21,7 @@ import reactor.core.publisher.Mono;
 public class Requetes implements GlobalFilter, Ordered {
     private static final Logger LOG = LoggerFactory.getLogger(Requetes.class);
     private static final String HEADER = "X-Correlation-Id";
+    private static final int LIMITE = 100;
     private static final long MINUTE = Duration.ofMinutes(1).toMillis();
     private final Map<String, ArrayDeque<Long>> passages = new ConcurrentHashMap<>();
     private final AtomicLong prochainNettoyage = new AtomicLong();
@@ -35,7 +36,7 @@ public class Requetes implements GlobalFilter, Ordered {
         passages.compute(sujet, (key, file) -> {
             if (file == null) file = new ArrayDeque<>();
             while (!file.isEmpty() && file.getFirst() <= maintenant - MINUTE) file.removeFirst();
-            if (file.size() < 100) {
+            if (file.size() < LIMITE) {
                 file.addLast(maintenant);
                 admis[0] = true;
             }
@@ -55,6 +56,12 @@ public class Requetes implements GlobalFilter, Ordered {
             exchange.getResponse().getHeaders().set(HEADER, id);
             return Mono.empty();
         });
+        if ("/core/deconnexion".equals(req.getPath().value())) {
+            // Le WAR a validé le formulaire CSRF avant de rediriger vers Keycloak.
+            exchange.getResponse().beforeCommit(() -> exchange.getResponse().getStatusCode() == HttpStatus.SEE_OTHER
+                    ? exchange.getSession().flatMap(org.springframework.web.server.WebSession::invalidate)
+                    : Mono.empty());
+        }
         return exchange.getPrincipal().flatMap(principal -> {
             if (req.getPath().value().contains("/api/") && !accepter(principal.getName(), System.currentTimeMillis())) {
                 exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
@@ -65,6 +72,10 @@ public class Requetes implements GlobalFilter, Ordered {
                 h.set(HEADER, id);
                 h.remove("Forwarded");
                 h.remove("X-Forwarded-For");
+                h.remove("X-Forwarded-Host");
+                h.remove("X-Forwarded-Port");
+                h.remove("X-Forwarded-Proto");
+                h.remove("X-Forwarded-Prefix");
                 h.remove("X-Real-IP");
                 if (req.getRemoteAddress() != null) {
                     h.set("X-Real-IP", req.getRemoteAddress().getAddress().getHostAddress());
