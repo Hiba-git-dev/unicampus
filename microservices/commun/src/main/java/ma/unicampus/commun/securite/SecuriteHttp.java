@@ -26,7 +26,7 @@ public final class SecuriteHttp {
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/prometheus",
-                                "/v3/api-docs/**",
-                                "/swagger-ui.html", "/swagger-ui/**").permitAll());
+                                "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/index.html",
+                                "/swagger-ui.html/scalar.js").permitAll());
     }
 }

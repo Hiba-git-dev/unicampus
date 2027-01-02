@@ -30,8 +30,11 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -73,6 +76,18 @@ public abstract class IntegrationTest {
         }
         mvc.perform(post("/actuator/health")).andExpect(status().isUnauthorized());
         mvc.perform(post("/v3/api-docs")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    protected void documentationInteractiveLocaleSansAccesAuxAutresRessources() throws Exception {
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/swagger-ui.html"));
+        mvc.perform(get("/swagger-ui.html").accept(MediaType.TEXT_HTML)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("/v3/api-docs")))
+                .andExpect(content().string(containsString("/swagger-ui.html/scalar.js")));
+        mvc.perform(get("/swagger-ui.html/scalar.js")).andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/javascript"));
+        mvc.perform(get("/swagger-ui/prive")).andExpect(status().isUnauthorized());
     }
 
     @Test
