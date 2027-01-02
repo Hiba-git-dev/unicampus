@@ -5,7 +5,7 @@ COPY src src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp package -DskipTests && \
     cp /root/.m2/repository/org/postgresql/postgresql/*/postgresql-*.jar /tmp/postgresql.jar
 
-FROM quay.io/wildfly/wildfly:35.0.1.Final-jdk21
+FROM quay.io/wildfly/wildfly-ee-10:41.0.1.Final-1-jdk21
 COPY --from=build --chown=jboss:root /tmp/postgresql.jar /tmp/postgresql.jar
 COPY --chown=jboss:root configuration.cli /tmp/configuration.cli
 RUN /opt/jboss/wildfly/bin/jboss-cli.sh --file=/tmp/configuration.cli && \

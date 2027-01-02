@@ -33,10 +33,21 @@
         <java.version>21</java.version>
         <spring-cloud.version>2025.0.3</spring-cloud.version>
         <cxf.version>4.1.10</cxf.version>
+        <!-- Correctifs des dépendances signalées dans les images du run 53300097604. -->
+        <tomcat.version>10.1.63</tomcat.version>
+        <freemarker.version>2.3.35</freemarker.version>
+        <netty.version>4.1.142.Final</netty.version>
+        <httpclient5.version>5.6.6</httpclient5.version>
+        <httpcore5.version>5.4.4</httpcore5.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>1.87</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
