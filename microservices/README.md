@@ -2,6 +2,8 @@
 
 Périmètre : F-15 à F-27, RM-03 à RM-05. Spring Boot 3.5, Java 21.
 
+> **Intégration E4.** Dans le Compose de la racine, les ports métier ci-dessous sont internes. Passer par [le Gateway HTTPS](../README.md#architecture-et-accès) avec un jeton Bearer et le préfixe du service. Les exemples directs et Swagger sur localhost concernent un lancement individuel. Conserver le fichier `.env` si le projet est déjà initialisé.
+
 | Service | Port | Rôle | Base |
 |---|---|---|---|
 | discovery-service | 8761 | Annuaire Eureka | - |
@@ -18,7 +20,7 @@ MailHog affiche les emails sur http://localhost:8025. Swagger : `http://localhos
 ## Lancer et tester
 
 ```bash
-cp .env.example .env                      # à la racine, puis changer les mots de passe
+test -f .env || python3 deploy/init-env.py     # à la racine
 docker compose up -d --build
 cd microservices && mvn verify            # Docker doit être démarré (Testcontainers)
 ```
