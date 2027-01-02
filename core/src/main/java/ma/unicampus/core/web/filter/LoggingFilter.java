@@ -36,13 +36,12 @@ public class LoggingFilter implements Filter {
         } finally {
             long durationMs = (System.nanoTime() - startNanos) / 1_000_000;
             String user = CurrentUser.username(httpRequest);
-            LOG.log(Level.INFO, "{0} {1} -> {2} ({3} ms, user={4})",
-                    new Object[]{
-                            httpRequest.getMethod(),
-                            httpRequest.getRequestURI(),
-                            httpResponse.getStatus(),
-                            durationMs,
-                            user == null ? "anonymous" : user});
+            Metriques.compter(httpResponse.getStatus(), durationMs);
+            LOG.log(Level.INFO, jakarta.json.Json.createObjectBuilder()
+                    .add("method", httpRequest.getMethod()).add("status", httpResponse.getStatus())
+                    .add("durationMs", durationMs).add("user", user == null ? "anonymous" : user)
+                    .add("correlationId", String.valueOf(httpRequest.getHeader("X-Correlation-Id")))
+                    .build().toString());
         }
     }
 }

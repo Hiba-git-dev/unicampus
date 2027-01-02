@@ -28,7 +28,8 @@ public class SecurityHeadersFilter implements Filter {
                     + "connect-src 'self' ws: wss:; "
                     + "frame-ancestors 'none'; "
                     + "base-uri 'self'; "
-                    + "form-action 'self'";
+                    // La déconnexion POST redirige vers le seul realm de démonstration.
+                    + "form-action 'self' http://localhost:8180/realms/unicampus/protocol/openid-connect/logout";
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)

@@ -1,5 +1,7 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
@@ -28,6 +30,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Stateless
+@RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE", "ENSEIGNANT", "ETUDIANT"})
 public class CatalogueService {
 
     @PersistenceContext(unitName = "corePU")
@@ -36,6 +39,7 @@ public class CatalogueService {
     @EJB
     private ReferentielCache referentielCache;
 
+    @RolesAllowed({"ADMIN"})
     public EtablissementResponse creerEtablissement(EtablissementRequest request) {
         Adresse adresse = new Adresse(request.rue(), request.ville(), request.codePostal(), request.pays());
         Etablissement etablissement = new Etablissement(request.code(), request.nom(), adresse);
@@ -47,6 +51,8 @@ public class CatalogueService {
         );
     }
 
+    @RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public SemestreResponse creerSemestre(SemestreRequest request) {
         if (!request.dateFin().isAfter(request.dateDebut())) {
             throw new MetierException(
@@ -81,6 +87,8 @@ public class CatalogueService {
                 .toList();
     }
 
+    @RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public ModuleResponse creerModule(ModuleRequest request) {
         Semestre semestre = entityManager.find(Semestre.class, request.semestreId());
         if (semestre == null) {
@@ -130,6 +138,8 @@ public class CatalogueService {
                 .toList();
     }
 
+    @RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public GroupeResponse creerGroupe(GroupeRequest request) {
         Semestre semestre = entityManager.find(Semestre.class, request.semestreId());
         if (semestre == null) {
@@ -142,6 +152,7 @@ public class CatalogueService {
                 groupe.getCapacite(), semestre.getId());
     }
 
+    @RolesAllowed({"ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE"})
     public SalleResponse creerSalle(SalleRequest request) {
         Etablissement etablissement = entityManager.find(Etablissement.class, request.etablissementId());
         if (etablissement == null) {

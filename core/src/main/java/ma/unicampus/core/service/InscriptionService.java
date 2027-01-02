@@ -1,5 +1,9 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.interceptor.Interceptors;
+import ma.unicampus.core.security.Audit;
+
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
@@ -26,6 +30,8 @@ import java.util.stream.Collectors;
 
 @Stateless
 @TransactionAttribute(TransactionAttributeType.REQUIRED)
+@RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
+@Interceptors(Audit.class)
 public class InscriptionService {
 
     public static final int MAX_CREDITS_SEMESTRE = 36;
@@ -96,6 +102,7 @@ public class InscriptionService {
         return versResponse(inscription);
     }
 
+    @RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
     public InscriptionResponse validerInscription(Long inscriptionId, Instant maintenant) {
         InscriptionPedagogique inscription = entityManager.find(InscriptionPedagogique.class, inscriptionId);
         if (inscription == null) {
@@ -167,6 +174,8 @@ public class InscriptionService {
         return versResponse(inscription);
     }
 
+    @jakarta.annotation.security.PermitAll
+    @jakarta.interceptor.ExcludeClassInterceptors
     public ResultatExpirations traiterExpirations(Instant maintenant) {
         int liberees = 0;
         int expirees = 0;
@@ -207,11 +216,17 @@ public class InscriptionService {
         return new ResultatExpirations(liberees, expirees, propositions);
     }
 
+    @jakarta.inject.Inject private ma.unicampus.core.security.Identite identite;
+    @jakarta.inject.Inject private ma.unicampus.core.security.Acces acces;
+
+    @RolesAllowed({"ENSEIGNANT", "RESPONSABLE_FILIERE", "ETUDIANT", "SCOLARITE"})
     public List<InscriptionResponse> listerParEtudiant(Long etudiantId) {
         return entityManager.createNamedQuery(InscriptionPedagogique.FIND_BY_ETUDIANT, InscriptionPedagogique.class)
                 .setParameter("etudiantId", etudiantId)
                 .getResultList()
                 .stream()
+                .filter(i -> !identite.est("ENSEIGNANT") || (i.getStatut() == StatutInscription.VALIDEE
+                        && acces.module(i.getModule().getId())))
                 .map(this::versResponse)
                 .toList();
     }

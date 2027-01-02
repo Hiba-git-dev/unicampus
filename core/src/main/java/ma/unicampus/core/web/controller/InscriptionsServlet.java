@@ -31,10 +31,8 @@ import java.util.function.Supplier;
  * session HTTP, obtenue par lookup JNDI et stockée en session, jamais
  * injectée dans le servlet partagé. Elle est retirée après validation.
  *
- * <p>Lecture : ADMIN, SCOLARITE, RESPONSABLE_FILIERE, ENSEIGNANT.
- * Écriture : ADMIN, SCOLARITE, RESPONSABLE_FILIERE (le forçage exige une
- * justification, contrôlée par le service). L'inscription de l'étudiant
- * pour lui-même attend l'identité Keycloak (E4, S-07).
+ * <p>L’identité vient de Keycloak. Seul le responsable de la filière peut
+ * forcer une inscription et les enseignants ont une vue limitée à leurs modules.
  */
 @WebServlet(name = "inscriptions", urlPatterns = {
         "/inscriptions",
@@ -50,8 +48,8 @@ import java.util.function.Supplier;
 })
 public class InscriptionsServlet extends HttpServlet {
 
-    static final String[] READ_ROLES = {"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE", "ENSEIGNANT"};
-    static final String[] WRITE_ROLES = {"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE"};
+    static final String[] READ_ROLES = {"ENSEIGNANT", "SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"};
+    static final String[] WRITE_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"};
     private static final String WIZARD_ATTRIBUTE = "ma.unicampus.core.web.WIZARD";
     private static final String FLASH_ATTRIBUTE = "ma.unicampus.core.web.FLASH";
 
@@ -94,7 +92,7 @@ public class InscriptionsServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        if (!CurrentUser.hasAnyRole(request, READ_ROLES)) {
+        if (!CurrentUser.ciblePermise(request) || !CurrentUser.hasAnyRole(request, READ_ROLES)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
@@ -104,7 +102,7 @@ public class InscriptionsServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        if (!CurrentUser.hasAnyRole(request, WRITE_ROLES)) {
+        if (!CurrentUser.ciblePermise(request) || !CurrentUser.hasAnyRole(request, WRITE_ROLES)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }

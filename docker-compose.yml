@@ -4,9 +4,13 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./db/audit.sql:/opt/unicampus/audit.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER}"]
       interval: 10s
@@ -14,29 +18,95 @@ services:
     networks: [data]
 
   keycloak:
-    image: quay.io/keycloak/keycloak:24.0
-    command: start-dev
+    image: quay.io/keycloak/keycloak:26.4.7
+    command: ["start-dev", "--import-realm"]
     environment:
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_HOSTNAME: http://localhost:8180
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: campus_identity
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      SERVICE_CLIENT_SECRET: ${SERVICE_CLIENT_SECRET}
+      WEB_CLIENT_SECRET: ${WEB_CLIENT_SECRET}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+    depends_on:
+      postgres: { condition: service_healthy }
+    volumes:
+      - ./deploy/keycloak/unicampus-realm.json:/opt/keycloak/data/import/unicampus-realm.json:ro
     ports: ["127.0.0.1:8180:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 50s
+    mem_limit: 1024m
+    networks: [frontend, backend, data]
+
+  core:
+    build: ./core
+    environment:
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD}
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+      UNICAMPUS_UPLOAD_DIR: /opt/jboss/wildfly/standalone/data/uploads
+      DEMO_DATA: ${DEMO_DATA:-true}
+      JAVA_OPTS_APPEND: -Xmx512m
+    mem_limit: 1024m
+    volumes:
+      - pieces:/opt/jboss/wildfly/standalone/data/uploads
+    depends_on:
+      postgres: { condition: service_healthy }
+      artemis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/core/interne/metrics > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+    networks: [backend, data]
+
+  gateway:
+    build:
+      context: ./microservices
+      dockerfile: gateway/Dockerfile
+    ports: ["127.0.0.1:8443:8443"]
+    environment:
+      WEB_CLIENT_SECRET: ${WEB_CLIENT_SECRET}
+      TLS_PASSWORD: ${TLS_PASSWORD}
+    mem_limit: 512m
+    depends_on:
+      core: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-qO-", "https://127.0.0.1:8443/actuator/health"]
+      interval: 10s
+      retries: 15
+      start_period: 40s
     networks: [frontend, backend]
 
   artemis:
-    image: apache/activemq-artemis:2.37.0
+    image: apache/artemis:2.58.0
     environment:
       ARTEMIS_USER: ${ARTEMIS_USER}
       ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
     ports: ["127.0.0.1:8161:8161"]
     volumes:
       - artemisdata:/var/lib/artemis-instance
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/61616"]
+      interval: 10s
+      retries: 12
     networks: [backend]
 
   discovery-service:
     build:
       context: ./microservices
       dockerfile: discovery-service/Dockerfile
-    ports: ["127.0.0.1:8761:8761"]
     mem_limit: 384m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8761/actuator/health"]
@@ -64,19 +134,21 @@ services:
       context: ./microservices
       dockerfile: library-service/Dockerfile
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      EUREKA_INSTANCE_HOSTNAME: library-service
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      POSTGRES_USER: campus_services
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
       # Dans Docker, refuser de démarrer sans la configuration partagée.
       SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
       ARTEMIS_USER: ${ARTEMIS_USER}
       ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
-    ports: ["127.0.0.1:8081:8081"]
     mem_limit: 512m
     depends_on:
       postgres: { condition: service_healthy }
       config-service: { condition: service_healthy }
       discovery-service: { condition: service_healthy }
-      artemis: { condition: service_started }
+      artemis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/actuator/health"]
       interval: 10s
@@ -103,6 +175,11 @@ services:
   mailhog:
     image: mailhog/mailhog:v1.0.1
     ports: ["127.0.0.1:8025:8025"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8025/"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
     mem_limit: 64m
     networks: [backend]
 
@@ -111,19 +188,23 @@ services:
       context: ./microservices
       dockerfile: notification-service/Dockerfile
     environment:
+      EUREKA_INSTANCE_HOSTNAME: notification-service
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
       MONGO_USER: ${MONGO_USER}
       MONGO_PASSWORD: ${MONGO_PASSWORD}
       ARTEMIS_USER: ${ARTEMIS_USER}
       ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
       SERVICE_CLIENT_SECRET: ${SERVICE_CLIENT_SECRET}
       SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
-    ports: ["127.0.0.1:8084:8084"]
     mem_limit: 512m
     depends_on:
       mongo: { condition: service_healthy }
+      mailhog: { condition: service_healthy }
+      core: { condition: service_healthy }
       config-service: { condition: service_healthy }
       discovery-service: { condition: service_healthy }
-      artemis: { condition: service_started }
+      artemis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8084/actuator/health"]
       interval: 10s
@@ -150,18 +231,20 @@ services:
       context: ./microservices
       dockerfile: tuition-service/Dockerfile
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      EUREKA_INSTANCE_HOSTNAME: tuition-service
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      POSTGRES_USER: campus_services
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
       SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
       ARTEMIS_USER: ${ARTEMIS_USER}
       ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
-    ports: ["127.0.0.1:8083:8083"]
     mem_limit: 768m
     depends_on:
       postgres: { condition: service_healthy }
       config-service: { condition: service_healthy }
       discovery-service: { condition: service_healthy }
-      artemis: { condition: service_started }
+      artemis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8083/actuator/health"]
       interval: 10s
@@ -175,18 +258,20 @@ services:
       context: ./microservices
       dockerfile: internship-service/Dockerfile
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      EUREKA_INSTANCE_HOSTNAME: internship-service
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      POSTGRES_USER: campus_services
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
       SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
       ARTEMIS_USER: ${ARTEMIS_USER}
       ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
-    ports: ["127.0.0.1:8082:8082"]
     mem_limit: 512m
     depends_on:
       postgres: { condition: service_healthy }
       config-service: { condition: service_healthy }
       discovery-service: { condition: service_healthy }
-      artemis: { condition: service_started }
+      artemis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8082/actuator/health"]
       interval: 10s
@@ -195,7 +280,40 @@ services:
       start_period: 30s
     networks: [backend, data]
 
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheusdata:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/healthy"]
+      interval: 10s
+      retries: 10
+    networks: [backend]
+
+  grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      prometheus: { condition: service_healthy }
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      retries: 12
+
 volumes:
+  prometheusdata:
+  grafanadata:
+  pieces:
   pgdata:
   artemisdata:
   mongodata:

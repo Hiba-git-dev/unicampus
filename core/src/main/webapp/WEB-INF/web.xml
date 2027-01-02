@@ -88,4 +88,19 @@
     <security-role><role-name>COMPTABLE</role-name></security-role>
     <security-role><role-name>ETUDIANT</role-name></security-role>
 
+    <security-role><role-name>SERVICE</role-name></security-role>
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Supervision interne</web-resource-name>
+            <url-pattern>/interne/metrics</url-pattern>
+        </web-resource-collection>
+    </security-constraint>
+
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>UniCampus</web-resource-name>
+            <url-pattern>/*</url-pattern>
+        </web-resource-collection>
+        <auth-constraint><role-name>*</role-name></auth-constraint>
+    </security-constraint>
 </web-app>

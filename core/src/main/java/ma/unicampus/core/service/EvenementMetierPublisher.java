@@ -18,6 +18,7 @@ public class EvenementMetierPublisher {
     private static final Logger LOGGER = Logger.getLogger(EvenementMetierPublisher.class.getName());
 
     @Inject
+    @jakarta.jms.JMSConnectionFactory("java:/jms/CampusCF")
     private JMSContext jmsContext;
 
     @Resource(lookup = "java:/jms/topic/UniCampusEvents")

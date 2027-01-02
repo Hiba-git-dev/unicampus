@@ -1,6 +1,7 @@
 package ma.unicampus.commun.securite;
 
 import jakarta.servlet.DispatcherType;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -24,7 +25,8 @@ public final class SecuriteHttp {
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(convertisseur)))
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/prometheus", "/v3/api-docs/**",
-                                "/swagger-ui.html", "/swagger-ui/**").permitAll());
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/prometheus",
+                                "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/index.html",
+                                "/swagger-ui.html/scalar.js").permitAll());
     }
 }

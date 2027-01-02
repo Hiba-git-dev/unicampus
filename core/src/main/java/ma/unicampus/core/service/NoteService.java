@@ -1,5 +1,9 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.interceptor.Interceptors;
+import ma.unicampus.core.security.Audit;
+
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -21,18 +25,26 @@ import java.util.List;
 import java.util.Set;
 
 @Stateless
+@RolesAllowed({"ENSEIGNANT"})
+@Interceptors(Audit.class)
 public class NoteService {
 
     public static final double SEUIL_EXCLUSION_ABSENCES = 0.25;
 
+    @jakarta.inject.Inject ma.unicampus.core.security.Identite identite;
+    @jakarta.inject.Inject ma.unicampus.core.security.Acces acces;
+
     @PersistenceContext(unitName = "corePU")
     private EntityManager entityManager;
 
+    @jakarta.inject.Inject
+    private java.time.Clock horloge = java.time.Clock.systemUTC();
+
     public NoteResponse saisir(NoteRequest request) {
-        return saisir(request, LocalDate.now());
+        return saisir(request, LocalDate.now(horloge));
     }
 
-    public NoteResponse saisir(NoteRequest request, LocalDate dateJour) {
+    NoteResponse saisir(NoteRequest request, LocalDate dateJour) {
         if (request.valeur() < 0.0 || request.valeur() > 20.0) {
             throw new MetierException(
                     MetierException.ErrorCode.BAD_REQUEST,
@@ -78,6 +90,9 @@ public class NoteService {
             note = new Note(etudiant, module, request.session(), request.valeur(), saisiePar);
             entityManager.persist(note);
         } else {
+            if (note.isValidee()) {
+                throw new MetierException(MetierException.ErrorCode.CONFLICT, "Note déjà délibérée.");
+            }
             note.setValeur(request.valeur());
             note.setSaisiePar(saisiePar);
         }
@@ -85,12 +100,15 @@ public class NoteService {
         return versResponse(note);
     }
 
+    @RolesAllowed({"RESPONSABLE_FILIERE", "ETUDIANT", "ENSEIGNANT"})
     public List<NoteResponse> listerParEtudiantEtSemestre(Long etudiantId, Long semestreId) {
         return entityManager.createNamedQuery(Note.FIND_BY_ETUDIANT_AND_SEMESTRE, Note.class)
                 .setParameter("etudiantId", etudiantId)
                 .setParameter("semestreId", semestreId)
                 .getResultList()
                 .stream()
+                .filter(n -> !identite.est("ETUDIANT") || n.isValidee())
+                .filter(n -> identite.est("ETUDIANT") || acces.module(n.getModule().getId()))
                 .map(this::versResponse)
                 .toList();
     }

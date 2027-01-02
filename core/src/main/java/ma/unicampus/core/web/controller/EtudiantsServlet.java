@@ -28,8 +28,8 @@ import java.util.regex.Pattern;
  * serveur (S-06), appelle le service EJB du bloc E1 et transfère vers les
  * JSP. Aucune entité JPA n'est exposée aux vues, uniquement des DTO.
  *
- * <p>Lecture : ADMIN, SCOLARITE, RESPONSABLE_FILIERE, ENSEIGNANT.
- * Écriture (création, modification, archivage) : ADMIN, SCOLARITE.
+ * <p>La scolarité gère les étudiants. Les enseignants et responsables
+ * ne consultent que leur périmètre, également contrôlé côté EJB.
  */
 @WebServlet(name = "etudiants", urlPatterns = {
         "/etudiants",
@@ -40,8 +40,8 @@ import java.util.regex.Pattern;
 })
 public class EtudiantsServlet extends HttpServlet {
 
-    static final String[] READ_ROLES = {"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE", "ENSEIGNANT"};
-    static final String[] WRITE_ROLES = {"ADMIN", "SCOLARITE"};
+    static final String[] READ_ROLES = {"SCOLARITE", "RESPONSABLE_FILIERE", "ENSEIGNANT"};
+    static final String[] WRITE_ROLES = {"SCOLARITE"};
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final String FLASH_ATTRIBUTE = "ma.unicampus.core.web.FLASH";
 

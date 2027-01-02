@@ -1,0 +1,18 @@
+module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=java.sql,java.naming,java.transaction.xa
+embed-server --server-config=standalone-full.xml --std-out=echo
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-class-name=org.postgresql.Driver)
+/subsystem=datasources/data-source=UniCampusDS:add(jndi-name=java:jboss/datasources/UniCampusDS,driver-name=postgresql,connection-url=jdbc:postgresql://postgres:5432/core,user-name=campus_core,password="${env.CORE_DB_PASSWORD}",enabled=true)
+/socket-binding-group=standard-sockets/remote-destination-outbound-socket-binding=artemis:add(host=artemis,port=61616)
+/subsystem=messaging-activemq/server=default/remote-connector=campus:add(socket-binding=artemis)
+/subsystem=messaging-activemq/server=default/pooled-connection-factory=campus:add(entries=["java:/jms/CampusCF"],connectors=["campus"],user="${env.ARTEMIS_USER}",password="${env.ARTEMIS_PASSWORD}",transaction=xa)
+/subsystem=messaging-activemq/server=default/jms-topic=UniCampusEvents:add(entries=["java:/jms/topic/UniCampusEvents"])
+/subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=proxy-address-forwarding,value=true)
+/subsystem=undertow/configuration=filter/expression-filter=samesite:add(expression="samesite-cookie(mode=Lax)")
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=samesite:add()
+# Les identités proviennent de Keycloak et non des fichiers utilisateurs locaux WildFly.
+if (outcome == success) of /subsystem=undertow/application-security-domain=other:read-resource
+    /subsystem=undertow/application-security-domain=other:write-attribute(name=integrated-jaspi,value=false)
+else
+    /subsystem=undertow/application-security-domain=other:add(security-domain=ApplicationDomain,integrated-jaspi=false)
+end-if
+stop-embedded-server

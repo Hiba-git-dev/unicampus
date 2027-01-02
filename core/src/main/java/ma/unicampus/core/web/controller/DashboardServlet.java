@@ -45,7 +45,7 @@ public class DashboardServlet extends HttpServlet {
         request.setAttribute("indicateurs", indicateurs);
         request.setAttribute("filtres", filtres);
         request.setAttribute("voirNotes", CurrentUser.hasAnyRole(request,
-                "ADMIN", "RESPONSABLE_FILIERE", "SCOLARITE"));
+                "RESPONSABLE_FILIERE"));
         request.getRequestDispatcher("/WEB-INF/views/dashboard/dashboard.jsp")
                 .forward(request, response);
     }

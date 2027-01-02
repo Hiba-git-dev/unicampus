@@ -100,6 +100,24 @@ class ExamensServletTest {
     }
 
     @Test
+    void separeAbsenceDeRoleAutreDossierEtDossierPersonnel() throws Exception {
+        for (String role : new String[]{"ADMIN", "COMPTABLE", "BIBLIOTHECAIRE", null, "ETUDIANT"}) {
+            var requete = request("/notes", role);
+            requete.parameters.put("etudiantId", "7");
+            requete.attributes.put("monEtudiantId", 8L);
+            var reponse = new FakeHttp.Response();
+            servlet(new FakeNoteService()).doGet(requete.proxy, reponse.proxy);
+            assertEquals(403, reponse.error);
+        }
+        var soi = request("/notes", "ETUDIANT");
+        soi.attributes.put("monEtudiantId", 7L);
+        soi.parameters.put("etudiantId", "7");
+        servlet(new FakeNoteService()).doGet(soi.proxy, new FakeHttp.Response().proxy);
+        assertTrue(soi.dispatcher.forwarded);
+        assertEquals(false, soi.attributes.get("canWrite"));
+    }
+
+    @Test
     void saisitUneNote() throws Exception {
         FakeNoteService notes = new FakeNoteService();
         FakeHttp.Request request = request("/notes/saisir", "ENSEIGNANT");

@@ -16,6 +16,10 @@ import ma.unicampus.core.domain.Module;
 import ma.unicampus.core.domain.Personne;
 import ma.unicampus.core.domain.Semestre;
 import ma.unicampus.core.service.EtudiantService;
+import ma.unicampus.core.security.Identite;
+import ma.unicampus.core.web.dashboard.DashboardService;
+import ma.unicampus.core.domain.Note;
+import ma.unicampus.core.domain.SessionExamen;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -88,6 +92,12 @@ class PostgresSchemaIT {
         j2ee.getPrerequis().add(java1);
         em.persist(j2ee);
 
+        Enseignant collegue = new Enseignant("Démo", "Collègue", LocalDate.of(1984, 1, 1),
+                "CIN-COL", "collegue@example.test", null, "J2EE", "PES");
+        em.persist(collegue);
+        LocalDate debut = LocalDate.of(2026, 10, 1);
+        em.persist(new ma.unicampus.core.domain.DelegationNote(java1, prof, collegue, debut, debut.plusDays(29)));
+
         Etudiant etudiant = new Etudiant("Ali", "Sara", LocalDate.of(2002, 5, 10),
                 "CIN-ETU-1", "sara@unicampus.ma", "0600000002", "CNE-IT-1", filiere, true);
         em.persist(etudiant);
@@ -97,9 +107,23 @@ class PostgresSchemaIT {
 
         InscriptionPedagogique inscription = new InscriptionPedagogique(etudiant, java1, Instant.now());
         em.persist(inscription);
+        Note publiee = new Note(etudiant, java1, SessionExamen.NORMALE, 12.0, prof);
+        publiee.setValidee(true);
+        em.persist(publiee);
+        em.persist(new Note(etudiant, j2ee, SessionExamen.NORMALE, 8.0, prof));
 
         em.getTransaction().commit();
 
+        // F-35 : la requête réellement utilisée par les deux contrôles de saisie.
+        for (int jour : new int[]{-1, 0, 29, 30}) {
+            for (Module module : java.util.List.of(java1, j2ee)) {
+                long nb = em.createNamedQuery(ma.unicampus.core.domain.DelegationNote.COUNT_ACTIVE, Long.class)
+                        .setParameter("moduleId", module.getId()).setParameter("delegueId", collegue.getId())
+                        .setParameter("dateJour", debut.plusDays(jour)).getSingleResult();
+                assertEquals(module == java1 && jour >= 0 && jour <= 29 ? 1L : 0L, nb);
+            }
+        }
+        verifierPerimetreDashboard(em, filiere.getId());
         assertNotNull(etudiant.getDateCreation());
         assertEquals(1L, em.createNamedQuery(Personne.COUNT_BY_CIN, Long.class)
                 .setParameter("cin", "CIN-ETU-1").getSingleResult());
@@ -141,5 +165,29 @@ class PostgresSchemaIT {
         em1.close();
         em2.close();
         em.close();
+    }
+
+    private static void verifierPerimetreDashboard(EntityManager em, Long filiereId) throws Exception {
+        var service = new DashboardService();
+        var gestion = DashboardService.class.getDeclaredField("entityManager");
+        gestion.setAccessible(true);
+        gestion.set(service, em);
+        var identite = DashboardService.class.getDeclaredField("identite");
+        identite.setAccessible(true);
+        var sansFiltre = new DashboardService.Filtres(null, null, null, null, null);
+        for (Long id : java.util.List.of(filiereId, filiereId + 1)) {
+            identite.set(service, new Identite() {
+                @Override public boolean est(String role) { return "RESPONSABLE_FILIERE".equals(role); }
+                @Override public Long filiere() { return id; }
+            });
+            var taux = service.indicateurs(sansFiltre).tauxParModule();
+            if (id.equals(filiereId)) {
+                assertEquals(1, taux.size());
+                assertEquals("JAVA-1", taux.getFirst().moduleCode());
+                assertEquals(100.0, taux.getFirst().taux());
+            } else {
+                assertTrue(taux.isEmpty());
+            }
+        }
     }
 }

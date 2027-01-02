@@ -1,5 +1,9 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.interceptor.Interceptors;
+import ma.unicampus.core.security.Audit;
+
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -13,6 +17,8 @@ import java.time.Instant;
 import java.util.List;
 
 @Stateless
+@RolesAllowed({"SCOLARITE"})
+@Interceptors(Audit.class)
 public class HistoriqueService {
 
     @PersistenceContext(unitName = "corePU")
@@ -38,6 +44,7 @@ public class HistoriqueService {
         return versResponse(evenement);
     }
 
+    @RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
     public List<EvenementHistoriqueResponse> lister(Long etudiantId, TypeEvenementHistorique type) {
         if (entityManager.find(Etudiant.class, etudiantId) == null) {
             throw new MetierException(MetierException.ErrorCode.NOT_FOUND, "L’étudiant demandé n’existe pas.");

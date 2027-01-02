@@ -1,5 +1,9 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.interceptor.Interceptors;
+import ma.unicampus.core.security.Audit;
+
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
@@ -20,6 +24,8 @@ import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 
 @Stateless
+@RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
+@Interceptors(Audit.class)
 public class DocumentPdfService {
 
     @PersistenceContext(unitName = "corePU")

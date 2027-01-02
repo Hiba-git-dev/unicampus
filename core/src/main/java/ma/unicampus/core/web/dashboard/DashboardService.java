@@ -3,6 +3,8 @@ package ma.unicampus.core.web.dashboard;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
+import ma.unicampus.core.security.Refus;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -29,11 +31,26 @@ public class DashboardService {
                               long absences, long absencesJustifiees) {
     }
 
+    @jakarta.inject.Inject
+    private ma.unicampus.core.security.Identite identite;
+
     @PersistenceContext(unitName = "corePU")
     private EntityManager entityManager;
 
+    @jakarta.annotation.security.RolesAllowed({"ADMIN", "SCOLARITE", "RESPONSABLE_FILIERE", "BIBLIOTHECAIRE", "COMPTABLE"})
+    @jakarta.interceptor.Interceptors(ma.unicampus.core.security.Audit.class)
     public Indicateurs indicateurs(Filtres filtres) {
-        return new Indicateurs(tauxParModule(filtres), occupationSalles(filtres),
+        if (identite.est("BIBLIOTHECAIRE") || identite.est("COMPTABLE")) {
+            // Les indicateurs académiques ne font pas partie des domaines E3.
+            return new Indicateurs(List.of(), List.of(), 0, 0);
+        }
+        if (identite.est("RESPONSABLE_FILIERE")) {
+            Refus.exiger(identite.filiere() != null && (filtres.filiereId() == null
+                    || identite.filiere().equals(filtres.filiereId())));
+            filtres = new Filtres(filtres.etablissementId(), identite.filiere(), filtres.semestreId(),
+                    filtres.debut(), filtres.fin());
+        }
+        return new Indicateurs(identite.est("RESPONSABLE_FILIERE") ? tauxParModule(filtres) : List.of(), occupationSalles(filtres),
                 compterAbsences(filtres, null), compterAbsences(filtres, true));
     }
 
@@ -42,16 +59,19 @@ public class DashboardService {
     }
 
     private List<TauxModule> tauxParModule(Filtres f) {
-        String jpql = "SELECT n.module.code, COUNT(n), SUM(CASE WHEN n.valeur >= 10 THEN 1 ELSE 0 END) "
-                + "FROM Note n WHERE n.validee = true"
-                + (f.semestreId() != null ? " AND n.module.semestre.id = :semestreId" : "")
-                + (f.filiereId() != null ? " AND n.module.semestre.filiere.id = :filiereId" : "")
-                + (f.etablissementId() != null ? " AND n.module.semestre.filiere.etablissement.id = :etablissementId" : "")
-                + " GROUP BY n.module.code ORDER BY n.module.code";
-        var query = entityManager.createQuery(jpql, Object[].class);
-        if (f.semestreId() != null) query.setParameter("semestreId", f.semestreId());
-        if (f.filiereId() != null) query.setParameter("filiereId", f.filiereId());
-        if (f.etablissementId() != null) query.setParameter("etablissementId", f.etablissementId());
+        var query = entityManager.createQuery("""
+                SELECT n.module.code, COUNT(n), SUM(CASE WHEN n.valeur >= 10 THEN 1 ELSE 0 END)
+                FROM Note n WHERE n.validee = true
+                AND n.module.semestre.filiere.id = :filiereId
+                AND (:tousSemestres = true OR n.module.semestre.id = :semestreId)
+                AND (:tousSites = true OR n.module.semestre.filiere.etablissement.id = :etablissementId)
+                GROUP BY n.module.code ORDER BY n.module.code
+                """, Object[].class);
+        query.setParameter("filiereId", f.filiereId());
+        query.setParameter("tousSemestres", f.semestreId() == null);
+        query.setParameter("semestreId", f.semestreId());
+        query.setParameter("tousSites", f.etablissementId() == null);
+        query.setParameter("etablissementId", f.etablissementId());
         return query.getResultList().stream().map(row -> {
             long total = ((Number) row[1]).longValue();
             long reussites = row[2] == null ? 0 : ((Number) row[2]).longValue();
@@ -59,28 +79,40 @@ public class DashboardService {
         }).toList();
     }
 
+    private static void perimetreSeances(TypedQuery<?> query, Filtres f) {
+        query.setParameter("toutesFilieres", f.filiereId() == null);
+        query.setParameter("filiereId", f.filiereId());
+        query.setParameter("sansDebut", f.debut() == null);
+        query.setParameter("debut", f.debut() == null ? null : f.debut().atStartOfDay());
+        query.setParameter("sansFin", f.fin() == null);
+        query.setParameter("fin", f.fin() == null ? null : f.fin().plusDays(1).atStartOfDay());
+    }
+
     private List<OccupationSalle> occupationSalles(Filtres f) {
-        String jpql = "SELECT s.salle.code, COUNT(s) FROM Seance s WHERE 1=1"
-                + (f.debut() != null ? " AND s.dateDebut >= :debut" : "")
-                + (f.fin() != null ? " AND s.dateDebut < :fin" : "")
-                + " GROUP BY s.salle.code ORDER BY COUNT(s) DESC";
-        var query = entityManager.createQuery(jpql, Object[].class);
-        if (f.debut() != null) query.setParameter("debut", f.debut().atStartOfDay());
-        if (f.fin() != null) query.setParameter("fin", f.fin().plusDays(1).atStartOfDay());
+        var query = entityManager.createQuery("""
+                SELECT s.salle.code, COUNT(s) FROM Seance s
+                WHERE (:toutesFilieres = true OR s.module.semestre.filiere.id = :filiereId)
+                AND (:sansDebut = true OR s.dateDebut >= :debut)
+                AND (:sansFin = true OR s.dateDebut < :fin)
+                GROUP BY s.salle.code ORDER BY COUNT(s) DESC
+                """, Object[].class);
+        perimetreSeances(query, f);
         return query.getResultList().stream()
                 .map(row -> new OccupationSalle((String) row[0], ((Number) row[1]).longValue()))
                 .toList();
     }
 
     private long compterAbsences(Filtres f, Boolean justifiee) {
-        String jpql = "SELECT COUNT(a) FROM Absence a WHERE 1=1"
-                + (justifiee != null ? " AND a.justifiee = :justifiee" : "")
-                + (f.debut() != null ? " AND a.seance.dateDebut >= :debut" : "")
-                + (f.fin() != null ? " AND a.seance.dateDebut < :fin" : "");
-        var query = entityManager.createQuery(jpql, Long.class);
-        if (justifiee != null) query.setParameter("justifiee", justifiee);
-        if (f.debut() != null) query.setParameter("debut", f.debut().atStartOfDay());
-        if (f.fin() != null) query.setParameter("fin", f.fin().plusDays(1).atStartOfDay());
+        var query = entityManager.createQuery("""
+                SELECT COUNT(a) FROM Absence a
+                WHERE (:toutesFilieres = true OR a.seance.module.semestre.filiere.id = :filiereId)
+                AND (:toutesAbsences = true OR a.justifiee = :justifiee)
+                AND (:sansDebut = true OR a.seance.dateDebut >= :debut)
+                AND (:sansFin = true OR a.seance.dateDebut < :fin)
+                """, Long.class);
+        perimetreSeances(query, f);
+        query.setParameter("toutesAbsences", justifiee == null);
+        query.setParameter("justifiee", justifiee);
         return query.getSingleResult();
     }
 }

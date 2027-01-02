@@ -65,7 +65,6 @@
                 <c:forEach var="session" items="${sessions}"><option value="${session}"><fmt:message key="examens.session.${session}"/></option></c:forEach>
             </select></label>
             <label><fmt:message key="notes.field.valeur"/> *<input type="number" step="0.25" min="0" max="20" name="valeur" required></label>
-            <label><fmt:message key="planning.field.enseignantId"/><input type="number" name="enseignantId"></label>
             <div class="actions"><button type="submit" class="button"><fmt:message key="notes.saisir"/></button></div>
         </form>
     </c:if>

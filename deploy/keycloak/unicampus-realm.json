@@ -1,0 +1,387 @@
+{
+  "realm": "unicampus",
+  "enabled": true,
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "editUsernameAllowed": false,
+  "sslRequired": "none",
+  "passwordPolicy": "length(12)",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "permanentLockout": false,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN"
+      },
+      {
+        "name": "SCOLARITE"
+      },
+      {
+        "name": "ENSEIGNANT"
+      },
+      {
+        "name": "RESPONSABLE_FILIERE"
+      },
+      {
+        "name": "BIBLIOTHECAIRE"
+      },
+      {
+        "name": "COMPTABLE"
+      },
+      {
+        "name": "ETUDIANT"
+      },
+      {
+        "name": "SERVICE"
+      }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "campus-api",
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "unicampus-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "etudiantId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "etudiantId",
+            "claim.name": "etudiantId",
+            "jsonType.label": "long",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "enseignantId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "enseignantId",
+            "claim.name": "enseignantId",
+            "jsonType.label": "long",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "filiereId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "filiereId",
+            "claim.name": "filiereId",
+            "jsonType.label": "long",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "courriel",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "config": {
+            "user.attribute": "email",
+            "claim.name": "email",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "protocol": "openid-connect",
+      "enabled": true,
+      "defaultClientScopes": [
+        "campus-api"
+      ],
+      "directAccessGrantsEnabled": false,
+      "publicClient": false,
+      "clientId": "unicampus-services",
+      "secret": "${SERVICE_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false
+    },
+    {
+      "protocol": "openid-connect",
+      "enabled": true,
+      "defaultClientScopes": [
+        "campus-api"
+      ],
+      "directAccessGrantsEnabled": false,
+      "publicClient": false,
+      "clientId": "unicampus-web",
+      "secret": "${WEB_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "redirectUris": [
+        "https://localhost:8443/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": [
+        "https://localhost:8443"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "https://localhost:8443/core/"
+      }
+    },
+    {
+      "protocol": "openid-connect",
+      "enabled": true,
+      "defaultClientScopes": [
+        "campus-api"
+      ],
+      "directAccessGrantsEnabled": true,
+      "publicClient": true,
+      "clientId": "unicampus-demo",
+      "standardFlowEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-unicampus-services",
+      "serviceAccountClientId": "unicampus-services",
+      "enabled": true,
+      "realmRoles": [
+        "SERVICE"
+      ],
+      "email": "service@unicampus.test",
+      "emailVerified": true
+    },
+    {
+      "username": "admin@unicampus.test",
+      "firstName": "admin",
+      "lastName": "UniCampus",
+      "email": "admin@unicampus.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "ADMIN"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-realm",
+          "query-users",
+          "view-clients"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "scolarite@unicampus.test",
+      "firstName": "scolarite",
+      "lastName": "UniCampus",
+      "email": "scolarite@unicampus.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "SCOLARITE"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "prof1@unicampus.test",
+      "firstName": "prof1",
+      "lastName": "UniCampus",
+      "email": "prof1@unicampus.test",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "enseignantId": [
+          "501"
+        ]
+      },
+      "realmRoles": [
+        "ENSEIGNANT"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "prof2@unicampus.test",
+      "firstName": "prof2",
+      "lastName": "UniCampus",
+      "email": "prof2@unicampus.test",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "enseignantId": [
+          "502"
+        ]
+      },
+      "realmRoles": [
+        "ENSEIGNANT"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "responsable@unicampus.test",
+      "firstName": "responsable",
+      "lastName": "UniCampus",
+      "email": "responsable@unicampus.test",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "filiereId": [
+          "1"
+        ]
+      },
+      "realmRoles": [
+        "RESPONSABLE_FILIERE"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bibliothecaire@unicampus.test",
+      "firstName": "bibliothecaire",
+      "lastName": "UniCampus",
+      "email": "bibliothecaire@unicampus.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "BIBLIOTHECAIRE"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "comptable@unicampus.test",
+      "firstName": "comptable",
+      "lastName": "UniCampus",
+      "email": "comptable@unicampus.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "COMPTABLE"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "etudiant1@unicampus.test",
+      "firstName": "etudiant1",
+      "lastName": "UniCampus",
+      "email": "etudiant1@unicampus.test",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "etudiantId": [
+          "1"
+        ]
+      },
+      "realmRoles": [
+        "ETUDIANT"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "etudiant2@unicampus.test",
+      "firstName": "etudiant2",
+      "lastName": "UniCampus",
+      "email": "etudiant2@unicampus.test",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "etudiantId": [
+          "2"
+        ]
+      },
+      "realmRoles": [
+        "ETUDIANT"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

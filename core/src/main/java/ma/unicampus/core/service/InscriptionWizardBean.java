@@ -1,5 +1,7 @@
 package ma.unicampus.core.service;
 
+import jakarta.annotation.security.RolesAllowed;
+
 import jakarta.ejb.EJB;
 import jakarta.ejb.Remove;
 import jakarta.ejb.Stateful;
@@ -11,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Stateful
+@RolesAllowed({"SCOLARITE", "RESPONSABLE_FILIERE", "ETUDIANT"})
 public class InscriptionWizardBean {
 
     @EJB

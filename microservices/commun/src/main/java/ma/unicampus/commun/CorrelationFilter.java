@@ -16,6 +16,7 @@ import java.util.UUID;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CorrelationFilter extends OncePerRequestFilter {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(CorrelationFilter.class);
     public static final String ENTETE = "X-Correlation-Id";
 
     @Override
@@ -31,6 +32,9 @@ public class CorrelationFilter extends OncePerRequestFilter {
         try {
             suite.doFilter(requete, reponse);
         } finally {
+            if (!requete.getRequestURI().startsWith("/actuator/")) {
+                LOG.info("{} {}", requete.getMethod(), reponse.getStatus());
+            }
             MDC.remove("correlationId");
         }
     }
