@@ -6,6 +6,12 @@ base = "https://localhost:8443/core/"
 with sync_playwright() as p:
     navigateur = p.chromium.launch(channel="chrome", headless=True)
     page = navigateur.new_page(ignore_https_errors=True, locale="fr-FR")
+    # Conserver uniquement le statut et le chemin, sans code, état ou jeton OIDC.
+    from urllib.parse import urlsplit
+    def navigation(response):
+        if response.request.resource_type == "document":
+            print(response.status, urlsplit(response.url).path, flush=True)
+    page.on("response", navigation)
     page.goto(base)
     page.wait_for_url("http://localhost:8180/realms/unicampus/**")
     page.locator("#username").fill("etudiant1@unicampus.test")
@@ -17,7 +23,8 @@ with sync_playwright() as p:
     assert page.request.get(base + "api/v1/etudiants/1", max_redirects=0).status == 401
     assert page.request.post(base + "deconnexion", max_redirects=0).status == 403
     assert page.request.get(base + "notes?etudiantId=2").status == 403
-    assert page.request.get(base + "dossier?etudiantId=1").status == 200
+    dossier = page.request.get(base + "dossier?etudiantId=1", max_redirects=0)
+    assert dossier.status == 200, f"Dossier personnel HTTP {dossier.status}"
     cookies = {c["name"]: c for c in page.context.cookies(base)}
     for nom in ("JSESSIONID", "SESSION"):
         assert cookies[nom]["secure"] and cookies[nom]["httpOnly"]

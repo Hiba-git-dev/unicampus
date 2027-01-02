@@ -85,6 +85,13 @@ class GatewayTest {
     }
 
     @Test
+    void connexionNavigateurNeDemandeQueLeScopeDuRealm() {
+        client.get().uri("/oauth2/authorization/keycloak").exchange()
+                .expectStatus().is3xxRedirection()
+                .expectHeader().valueMatches("Location", "http://localhost:8180/realms/unicampus/.*[?&]scope=openid(&.*)?");
+    }
+
+    @Test
     void sansJetonLesApiNeRedirigentPasVersLeFormulaire() {
         for (String service : new String[]{"core", "library", "tuition", "internship", "notification"}) {
             client.get().uri("/" + service + "/api/v1/test").exchange().expectStatus().isUnauthorized();

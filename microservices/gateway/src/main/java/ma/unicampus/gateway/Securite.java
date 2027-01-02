@@ -24,7 +24,8 @@ public class Securite {
     @Bean
     InMemoryReactiveClientRegistrationRepository clients(@Value("${WEB_CLIENT_SECRET}") String secret) {
         return new InMemoryReactiveClientRegistrationRepository(ClientRegistration.withRegistrationId("keycloak")
-                .clientId("unicampus-web").clientSecret(secret).scope("openid", "email", "profile")
+                // Le scope par défaut campus-api porte déjà l’adresse et les identifiants.
+                .clientId("unicampus-web").clientSecret(secret).scope("openid")
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .redirectUri("https://localhost:8443/login/oauth2/code/keycloak")
                 .issuerUri(ISSUER).authorizationUri(ISSUER + OIDC + "auth")

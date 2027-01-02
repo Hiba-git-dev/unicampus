@@ -135,9 +135,7 @@
       "protocol": "openid-connect",
       "enabled": true,
       "defaultClientScopes": [
-        "campus-api",
-        "email",
-        "profile"
+        "campus-api"
       ],
       "directAccessGrantsEnabled": false,
       "publicClient": false,
@@ -150,9 +148,7 @@
       "protocol": "openid-connect",
       "enabled": true,
       "defaultClientScopes": [
-        "campus-api",
-        "email",
-        "profile"
+        "campus-api"
       ],
       "directAccessGrantsEnabled": false,
       "publicClient": false,
@@ -173,9 +169,7 @@
       "protocol": "openid-connect",
       "enabled": true,
       "defaultClientScopes": [
-        "campus-api",
-        "email",
-        "profile"
+        "campus-api"
       ],
       "directAccessGrantsEnabled": true,
       "publicClient": true,
