@@ -4,6 +4,8 @@
 
 **[Run 53300989333](https://github.com/Hiba-git-dev/unicampus/actions/runs/53300989333)** — Le test de bout en bout authentification, propriété, audit, délégation et débit passe sur le WAR réel. Les tests Java ont réussi, soit 149 pour le cœur et 62 pour les microservices (90,45 %). Le scan OWASP avec les flux publics du NIST a réussi pour le cœur et détecté des alertes sur les modules Spring. Conserver la [PR #46](https://github.com/Hiba-git-dev/unicampus/pull/46) en brouillon avant validation des autres contrôles, notamment SonarCloud et les scans.
 
+**[Run d2a8811](https://github.com/Hiba-git-dev/unicampus/actions/runs/53301931918)** — Les tests Java et le scénario REST passent après la mise à jour Artemis et MongoDB. OWASP ne remonte plus ces deux composants au seuil critique. Il reste les composants Spring et Swagger UI. La requête corrélée et les contrôles Grafana ont abouti. Prometheus a rejeté le retour chariot dans la réponse du cœur et Keycloak a signalé des scopes inexistants. Les correctifs suivants ciblent ces deux points et le client Kafka intégré à WildFly.
+
 ## Version examinée
 
 Après actualisation, `feature/F-33-securite-devops` correspond au SHA `8a0951fde659fc4c01278edaef0b9a68e1b3210e`. La cible `develop` est à `74dfc2a` et contient [#36](https://github.com/Hiba-git-dev/unicampus/pull/36). Seule la branche E4 reste hors de `develop` parmi les branches distantes observées. Un seul worktree local a été identifié. Les résultats ci-dessous décrivent la copie locale avant son envoi pour revue sur #46. Aucune variante métier propre au groupe n’a été identifiée dans les éléments fournis. Confirmer ce point avec l’encadrant.
