@@ -33,7 +33,17 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PieceJustificativeServiceTest {
 
-    private static final byte[] SAMPLE_PDF = "%PDF-1.7\ncontenu".getBytes();
+    private static final byte[] SAMPLE_PDF = exemplePdf();
+
+    private static byte[] exemplePdf() {
+        var sortie = new java.io.ByteArrayOutputStream();
+        try (var doc = new com.lowagie.text.Document()) {
+            com.lowagie.text.pdf.PdfWriter.getInstance(doc, sortie);
+            doc.open();
+            doc.add(new com.lowagie.text.Paragraph("Pièce de démonstration"));
+        }
+        return sortie.toByteArray();
+    }
     private static final byte[] SAMPLE_JPG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x00, 0x10};
     private static final byte[] SAMPLE_PNG = {
             (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00
@@ -95,6 +105,28 @@ class PieceJustificativeServiceTest {
     void detecteJpgEtPngParMagicBytes() {
         assertEquals("image/jpeg", service.detecterTypeMime(SAMPLE_JPG).mime());
         assertEquals("image/png", service.detecterTypeMime(SAMPLE_PNG).mime());
+    }
+
+    @Test
+    void refuseLesSignaturesSansDocument() {
+        for (byte[] tronque : List.of(SAMPLE_JPG, SAMPLE_PNG, "%PDF-1.7 contenu".getBytes())) {
+            var erreur = assertThrows(MetierException.class, () ->
+                    service.deposer(5L, TypePieceJustificative.CNI, "exemple.pdf", tronque));
+            assertEquals(MetierException.ErrorCode.UNSUPPORTED_MEDIA_TYPE, erreur.getErrorCode());
+        }
+        assertTrue(dossier.getPieces().isEmpty());
+    }
+
+    @Test
+    void accepteLesDeuxImagesSansSeFierALextension() throws Exception {
+        mockDossier();
+        var image = new java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (String format : List.of("jpeg", "png")) {
+            var sortie = new java.io.ByteArrayOutputStream();
+            assertTrue(javax.imageio.ImageIO.write(image, format, sortie));
+            var piece = service.deposer(5L, TypePieceJustificative.CNI, "image.pdf", sortie.toByteArray());
+            assertEquals("image/" + format, piece.getTypeMime());
+        }
     }
 
     @Test

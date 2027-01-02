@@ -12,6 +12,10 @@ import ma.unicampus.core.domain.DossierAcademique;
 import ma.unicampus.core.domain.PieceJustificative;
 import ma.unicampus.core.domain.TypePieceJustificative;
 
+import com.lowagie.text.pdf.PdfReader;
+import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -58,6 +62,7 @@ public class PieceJustificativeService {
         }
 
         TypeDetecte detecte = detecterTypeMime(contenu);
+        verifierStructure(contenu, detecte);
         DossierAcademique dossier = exigerDossier(etudiantId);
 
         String nomNettoye = nettoyerNomOriginal(nomOriginal, detecte.extension());
@@ -145,6 +150,39 @@ public class PieceJustificativeService {
                 MetierException.ErrorCode.UNSUPPORTED_MEDIA_TYPE,
                 "Format de fichier non autorisé. Seuls PDF, JPG et PNG sont acceptés."
         );
+    }
+
+    // S-15. Un préfixe valide ne suffit pas à faire un document lisible.
+    private static void verifierStructure(byte[] contenu, TypeDetecte type) {
+        try {
+            if ("application/pdf".equals(type.mime())) {
+                try (PdfReader pdf = new PdfReader(contenu)) {
+                    if (pdf.getNumberOfPages() > 0 && pdf.getPageN(1) != null) return;
+                }
+            } else {
+                try (var flux = new MemoryCacheImageInputStream(new ByteArrayInputStream(contenu))) {
+                    var lecteurs = ImageIO.getImageReadersByMIMEType(type.mime());
+                    if (lecteurs.hasNext()) {
+                        var lecteur = lecteurs.next();
+                        try {
+                            lecteur.setInput(flux, true, true);
+                            // Échantillonner les grandes photos pour limiter la mémoire du décodage.
+                            int dimension = Math.max(lecteur.getWidth(0), lecteur.getHeight(0));
+                            int pas = Math.max(1, Math.ceilDiv(dimension, 1024));
+                            var options = lecteur.getDefaultReadParam();
+                            options.setSourceSubsampling(pas, pas, 0, 0);
+                            if (lecteur.read(0, options) != null) return;
+                        } finally {
+                            lecteur.dispose();
+                        }
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException invalide) {
+            // Ne pas transmettre le détail du parseur ou du fichier au client.
+        }
+        throw new MetierException(MetierException.ErrorCode.UNSUPPORTED_MEDIA_TYPE,
+                "Pièce invalide ou illisible.");
     }
 
     static PieceJustificativeResponse versResponse(PieceJustificative piece) {
