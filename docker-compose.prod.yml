@@ -89,7 +89,7 @@ services:
     networks: [frontend, backend]
 
   artemis:
-    image: apache/activemq-artemis:2.37.0
+    image: apache/artemis:2.58.0
     environment:
       ARTEMIS_USER: ${ARTEMIS_USER}
       ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
@@ -127,6 +127,8 @@ services:
   library-service:
     image: ghcr.io/hiba-git-dev/unicampus/library-service:${VERSION:?Indiquer un tag ou SHA publie}
     environment:
+      EUREKA_INSTANCE_HOSTNAME: library-service
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
       POSTGRES_USER: campus_services
       POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
       # Dans Docker, refuser de démarrer sans la configuration partagée.
@@ -177,6 +179,8 @@ services:
   notification-service:
     image: ghcr.io/hiba-git-dev/unicampus/notification-service:${VERSION:?Indiquer un tag ou SHA publie}
     environment:
+      EUREKA_INSTANCE_HOSTNAME: notification-service
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
       MONGO_USER: ${MONGO_USER}
       MONGO_PASSWORD: ${MONGO_PASSWORD}
       ARTEMIS_USER: ${ARTEMIS_USER}
@@ -214,6 +218,8 @@ services:
   tuition-service:
     image: ghcr.io/hiba-git-dev/unicampus/tuition-service:${VERSION:?Indiquer un tag ou SHA publie}
     environment:
+      EUREKA_INSTANCE_HOSTNAME: tuition-service
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
       POSTGRES_USER: campus_services
       POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
       SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
@@ -237,6 +243,8 @@ services:
   internship-service:
     image: ghcr.io/hiba-git-dev/unicampus/internship-service:${VERSION:?Indiquer un tag ou SHA publie}
     environment:
+      EUREKA_INSTANCE_HOSTNAME: internship-service
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
       POSTGRES_USER: campus_services
       POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
       SPRING_CLOUD_CONFIG_FAIL_FAST: "true"

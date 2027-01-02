@@ -12,6 +12,13 @@ server:
         secure: true
         same-site: lax
 spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 30s
   application:
     name: gateway
   security:
