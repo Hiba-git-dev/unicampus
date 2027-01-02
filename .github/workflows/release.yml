@@ -1,0 +1,42 @@
+name: Livraison GHCR
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [core, gateway, discovery-service, config-service, library-service, notification-service, internship-service, tuition-service, ministere-service]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choisir le contexte et les tags
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/$SERVICE" >> "$GITHUB_ENV"
+          if [ "$SERVICE" = core ]; then
+            echo "CONTEXT=core" >> "$GITHUB_ENV"
+            echo "FILE=core/Dockerfile" >> "$GITHUB_ENV"
+          else
+            echo "CONTEXT=microservices" >> "$GITHUB_ENV"
+            echo "FILE=microservices/$SERVICE/Dockerfile" >> "$GITHUB_ENV"
+          fi
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.CONTEXT }}
+          file: ${{ env.FILE }}
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.ref_name }}
+            ${{ env.IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
