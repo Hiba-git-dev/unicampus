@@ -23,3 +23,24 @@ Le [guide d'import Keycloak](https://www.keycloak.org/server/importExport) expli
 ## Analyse de dépendances
 
 Le [paramètre nvdDatafeedUrl](https://dependency-check.github.io/DependencyCheck/dependency-check-maven/configuration.html) permet de charger les données publiées par le NIST depuis les [flux officiels](https://nvd.nist.gov/vuln/data-feeds). Le lecteur [NvdApiDataSource de Dependency-Check 13.1.0](https://github.com/dependency-check/DependencyCheck/blob/v13.1.0/core/src/main/java/org/owasp/dependencycheck/data/update/NvdApiDataSource.java) traite le motif annuel et les fichiers de métadonnées. La CI conserve le rapport, exige le succès de l’analyse et bloque dès CVSS 9, avec ou sans clé.
+
+## Revue des résultats de sécurité du run 53300097604
+
+Le [rapport Docker et Trivy](https://github.com/Hiba-git-dev/unicampus/actions/runs/53300097604/job/165063790258) a motivé le passage à [WildFly EE 10](https://www.wildfly.org/guides/wildfly-ee-10-feature-pack/) 41.0.1.Final-1 sur JDK 21. Le profil Jakarta EE 10 est imposé par le projet. La [distribution standard 42](https://www.wildfly.org/news/2026/10/22/WildFly-42-is-released/) ne fournit plus cette variante. Le serveur et les dépendances applicatives ont des cycles de mise à jour distincts. Une mise à jour du POM ne remplace pas les JAR intégrés à une image WildFly.
+
+Le [mapper officiel du sujet Keycloak](https://github.com/keycloak/keycloak/blob/26.4.7/services/src/main/java/org/keycloak/protocol/oidc/mappers/SubMapper.java) fournit le `sub` stable de l'utilisateur. Le filtre du Gateway rejette un principal sans nom avant le comptage. Un nom de remplacement commun aurait mélangé les quotas de plusieurs personnes. Sur un realm déjà créé, appliquer le mapper au scope partagé `campus-api` puis obtenir un nouveau jeton.
+
+Pour les services Spring, les versions ciblées dans le POM parent sont Tomcat 10.1.63, Netty 4.1.142.Final, Apache HttpClient 5.6.6 avec HttpCore 5.4.4, FreeMarker 2.3.35 et Bouncy Castle 1.87. Un second scan doit confirmer ce qui est réellement embarqué dans chaque image.
+
+| Avis du fournisseur | Applicabilité à examiner dans UniCampus |
+|---|---|
+| [CVE-2026-59414](https://spring.io/security/cve-2026-59414/) | Les règles explicites de `Securite` et `SecuriteHttp` n’utilisent pas les classes `EndpointRequest` ou `PathRequest` citées. Vérifier aussi les configurations automatiques des services d’infrastructure. Le correctif 3.5.18 est indiqué sous support entreprise. Garder l’alerte ouverte tant que la version déployée reste concernée. |
+| [CVE-2026-47884](https://spring.io/security/cve-2026-47884/) | Aucune vue `XsltView` repérée dans le code métier. Les services exposent des contrôleurs REST et le WAR produit ses pages avec JSP. |
+| [CVE-2026-47890](https://spring.io/security/cve-2026-47890/) et [CVE-2026-59313](https://spring.io/security/cve-2026-59313/) | Aucun envoi de fragments de vues sur SSE ni appel à `ServerResponse.sse()` identifié dans le code applicatif. Vérifier à nouveau en cas de changement du temps réel. |
+| [CVE-2026-47892](https://spring.io/security/cve-2026-47892/) | Le Gateway utilise le starter WebFlux réactif. Le déploiement de routes fonctionnelles WebFlux sur `DispatcherServlet` décrit par l’avis n’a pas été identifié dans ce module. |
+
+Il s’agit d’observations sur le code de l’équipe. Elles ne valent ni certification du contenu des images ni dérogation automatique. Les scans restent bloquants. Les correctifs 6.2.20 de Spring Framework sont indiqués sous support entreprise. Une migration du socle Spring Boot 3 à Spring Boot 4 nécessiterait un accord de l’équipe et une réévaluation des contraintes du projet.
+
+Le [scan OWASP du run 53300989333](https://github.com/Hiba-git-dev/unicampus/actions/runs/53300989333/job/165066552527) a aussi motivé l’alignement du client, du serveur de test et de l’image Artemis sur 2.58.0 et du pilote MongoDB sur 5.17.0. Voir les avis [Artemis](https://nvd.nist.gov/vuln/detail/CVE-2026-57967) et [pilote MongoDB](https://nvd.nist.gov/vuln/detail/CVE-2026-129932).
+
+Les avis [Config Server](https://spring.io/security/cve-2026-47837/), [SpEL](https://spring.io/security/cve-2026-59283/), [Aalto](https://spring.io/security/cve-2026-47891/) et [LDAP embarqué](https://spring.io/security/cve-2026-59270/) doivent être confrontés au contenu réel des images. Le dépôt utilise le serveur de configuration natif, Keycloak et les API JSON. Aucun paramétrage de serveur LDAP embarqué, de compilation SpEL ou d’entrée WebFlux XML via Aalto n’a été identifié dans le code applicatif. Vérifier les configurations effectives avec l’équipe avant toute décision. Contrôler aussi [DOMPurify](https://nvd.nist.gov/vuln/detail/CVE-2026-144292) intégré à Swagger UI. La documentation OpenAPI reste disponible, les interfaces internes ne sont pas routées vers le public.

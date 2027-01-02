@@ -2,7 +2,7 @@
 
 **Revue du [run 53300097604](https://github.com/Hiba-git-dev/unicampus/actions/runs/53300097604)** — Les 147 tests unitaires, les deux intégrations PostgreSQL et les 61 tests Spring ont réussi sur GitHub avec Docker. JaCoCo Spring atteint 90,41 % (1 179/1 304). Le contrôle de persistance et des données initiales est passé. Le contact technique a répondu 200. Le test étudiant suivant a révélé un sujet JWT absent dans le Gateway. Ce constat a motivé le mapper Keycloak explicite et le rejet des jetons sans sujet. Trivy a également motivé la mise à jour du serveur et des dépendances. Les résultats locaux ci-dessous documentent le diagnostic initial.
 
-**Décision initiale** — Conserver la [PR #46](https://github.com/Hiba-git-dev/unicampus/pull/46) en brouillon. Le correctif local de l’erreur 500 doit encore passer sur WildFly. La couverture Spring disponible reste sous le seuil. L’intégration réelle et les scans bloquent la validation finale.
+**[Run 53300989333](https://github.com/Hiba-git-dev/unicampus/actions/runs/53300989333)** — Le test de bout en bout authentification, propriété, audit, délégation et débit passe sur le WAR réel. Les tests Java ont réussi, soit 149 pour le cœur et 62 pour les microservices (90,45 %). Le scan OWASP avec les flux publics du NIST a réussi pour le cœur et détecté des alertes sur les modules Spring. Conserver la [PR #46](https://github.com/Hiba-git-dev/unicampus/pull/46) en brouillon avant validation des autres contrôles, notamment SonarCloud et les scans.
 
 ## Version examinée
 
