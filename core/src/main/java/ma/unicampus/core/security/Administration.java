@@ -26,14 +26,15 @@ public class Administration {
     @PersistenceContext(unitName = "corePU") EntityManager em;
     @Inject Identite utilisateur;
     @EJB ReferentielCache cache;
+    @Inject java.time.Clock horloge;
 
     public record Structure(long id, String code, String nom, Long etablissementId) {}
     public record Donnees(@NotBlank @Size(max=32) String code, @NotBlank @Size(max=150) String nom,
                           @NotNull Long etablissementId) {}
     public record Delegation(@NotNull Long moduleId, @NotNull Long delegueId,
-                             @NotNull @FutureOrPresent LocalDate debut, @Min(1) @Max(30) int jours) {
-        public LocalDate fin() {
-            if (debut == null || debut.isBefore(LocalDate.now()) || jours < 1 || jours > 30)
+                             @NotNull LocalDate debut, @Min(1) @Max(30) int jours) {
+        public LocalDate fin(java.time.Clock horloge) {
+            if (debut == null || debut.isBefore(LocalDate.now(horloge)) || jours < 1 || jours > 30)
                 throw new MetierException(BAD_REQUEST, "Délégation de 1 à 30 jours à partir d’aujourd’hui.");
             return debut.plusDays(jours - 1L);
         }
@@ -42,6 +43,16 @@ public class Administration {
     public List<Structure> etablissements() {
         return em.createQuery("select e from Etablissement e order by e.code", Etablissement.class)
                 .getResultList().stream().map(e -> new Structure(e.getId(), e.getCode(), e.getNom(), null)).toList();
+    }
+
+    public Structure etablissement(Long id, String code, String nom) {
+        var site = id == null ? new Etablissement(code, nom, null) : em.find(Etablissement.class, id);
+        if (site == null) throw new MetierException(NOT_FOUND, "Établissement introuvable.");
+        site.setCode(code);
+        site.setNom(nom);
+        if (id == null) em.persist(site);
+        em.flush();
+        return new Structure(site.getId(), site.getCode(), site.getNom(), null);
     }
 
     public List<Structure> filieres() {
@@ -70,7 +81,7 @@ public class Administration {
 
     @RolesAllowed("ENSEIGNANT")
     public Long deleguer(Delegation d) {
-        LocalDate fin = d.fin();
+        LocalDate fin = d.fin(horloge);
         Module module = em.find(Module.class, d.moduleId(), LockModeType.PESSIMISTIC_WRITE);
         exiger(module != null && module.getResponsable() != null
                 && module.getResponsable().getId().equals(utilisateur.enseignant()));

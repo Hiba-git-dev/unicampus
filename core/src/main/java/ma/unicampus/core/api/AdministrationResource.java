@@ -16,9 +16,18 @@ import java.util.List;
 public class AdministrationResource {
     @EJB Administration administration;
     @EJB Journal journal;
+    @QueryParam("acteur") String acteur;
+    @QueryParam("action") String action;
+    @QueryParam("resultat") String resultat;
 
     @GET @Path("etablissements")
     public List<Administration.Structure> etablissements() { return administration.etablissements(); }
+
+    @PUT @Path("etablissements/{id}")
+    public Administration.Structure modifierSite(@PathParam("id") Long id,
+            @Valid @NotNull ma.unicampus.core.api.dto.CatalogueDtos.EtablissementRequest d) {
+        return administration.etablissement(id, d.code(), d.nom());
+    }
 
     @GET @Path("filieres")
     public List<Administration.Structure> filieres() { return administration.filieres(); }
@@ -40,7 +49,7 @@ public class AdministrationResource {
 
     @GET @Path("audit")
     public List<Journal.Ligne> audit(@QueryParam("avant") Long avant, @DefaultValue("100") @QueryParam("taille") int taille) {
-        return journal.lire(avant == null ? Long.MAX_VALUE : avant, taille);
+        return journal.lire(avant == null ? Long.MAX_VALUE : avant, taille, new Journal.Filtre(acteur, action, resultat));
     }
 
     @GET @Path("audit/export")

@@ -7,6 +7,7 @@ import ma.unicampus.core.service.DossierAcademiqueService;
 import ma.unicampus.core.service.NoteService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockMakers;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -17,7 +18,7 @@ import static org.mockito.Mockito.*;
 
 class RM08Test {
     final Audit audit = new Audit();
-    final InvocationContext appel = mock(InvocationContext.class);
+    final InvocationContext appel = mock(InvocationContext.class, withSettings().mockMaker(MockMakers.SUBCLASS));
 
     @BeforeEach
     void init() throws Exception {
@@ -62,11 +63,12 @@ class RM08Test {
 
     @Test
     void dureeInclusiveEtBornes() {
-        LocalDate jour = LocalDate.now().plusDays(1);
-        assertEquals(jour, new Administration.Delegation(1L, 502L, jour, 1).fin());
-        assertEquals(jour.plusDays(29), new Administration.Delegation(1L, 502L, jour, 30).fin());
+        var horloge = java.time.Clock.fixed(java.time.Instant.parse("2026-10-10T10:00:00Z"), java.time.ZoneOffset.UTC);
+        LocalDate jour = LocalDate.now(horloge);
+        assertEquals(jour, new Administration.Delegation(1L, 502L, jour, 1).fin(horloge));
+        assertEquals(jour.plusDays(29), new Administration.Delegation(1L, 502L, jour, 30).fin(horloge));
         for (int n : new int[]{0, 31}) assertThrows(ma.unicampus.core.service.MetierException.class,
-                () -> new Administration.Delegation(1L, 502L, jour, n).fin());
+                () -> new Administration.Delegation(1L, 502L, jour, n).fin(horloge));
     }
 
     @Test
