@@ -18,6 +18,8 @@ Les valeurs `changez-moi-*` sont publiques et réservées à une démonstration 
 
 PostgreSQL crée les comptes et le schéma d'audit sur un volume vide. Keycloak importe le realm uniquement s'il est absent. Sur une installation plus ancienne, changer le nom du projet Compose avec `docker compose -p campus-e4 up -d` pour tester avec de nouveaux volumes, après avoir libéré les ports. Ne pas supprimer les données de l'équipe. Sur un volume déjà initialisé, modifier `.env` ne migre ni les rôles PostgreSQL ni les secrets Keycloak.
 
+Le broker de la démo cible Artemis 2.58.0. Pour évaluer la mise à jour depuis l’ancienne image 2.37, garder le volume original intact et lancer un projet Compose distinct. Tester les événements JMS avant toute migration des données du groupe.
+
 Ouvrir [le portail](https://localhost:8443/core/). Le certificat de développement est auto-signé. La redirection va vers le realm local `unicampus`. Utiliser le nom complet du compte et la valeur locale de `DEMO_PASSWORD`. Ne pas réutiliser ce mot de passe ailleurs.
 
 | Rôle | Compte de démonstration | Premier essai |
