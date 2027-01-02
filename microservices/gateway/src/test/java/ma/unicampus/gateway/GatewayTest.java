@@ -75,6 +75,16 @@ class GatewayTest {
     }
 
     @Test
+    void refuseUnJetonSigneSansSujetAvantLeComptage() throws Exception {
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("tests").build(),
+                new JWTClaimsSet.Builder().issuer(ISSUER).audience("unicampus-api")
+                        .expirationTime(Date.from(Instant.now().plusSeconds(300))).build());
+        jwt.sign(new RSASSASigner(cle));
+        client.get().uri("/core/api/v1/etudiants/1").headers(h -> h.setBearerAuth(jwt.serialize()))
+                .exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void sansJetonLesApiNeRedirigentPasVersLeFormulaire() {
         for (String service : new String[]{"core", "library", "tuition", "internship", "notification"}) {
             client.get().uri("/" + service + "/api/v1/test").exchange().expectStatus().isUnauthorized();

@@ -63,7 +63,13 @@ public class Requetes implements GlobalFilter, Ordered {
                     : Mono.empty());
         }
         return exchange.getPrincipal().flatMap(principal -> {
-            if (req.getPath().value().contains("/api/") && !accepter(principal.getName(), System.currentTimeMillis())) {
+            String sujet = principal.getName();
+            if (sujet == null || sujet.isBlank()) {
+                exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                exchange.getResponse().getHeaders().set("WWW-Authenticate", "Bearer error=\"invalid_token\"");
+                return exchange.getResponse().setComplete();
+            }
+            if (req.getPath().value().contains("/api/") && !accepter(sujet, System.currentTimeMillis())) {
                 exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
                 exchange.getResponse().getHeaders().set("Retry-After", "60");
                 return exchange.getResponse().setComplete();
